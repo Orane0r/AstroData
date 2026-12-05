@@ -16,7 +16,8 @@ export default defineNuxtConfig({
     '@nuxt/image',
     '@nuxtjs/i18n',
     'nuxt-charts',
-    '@pinia/nuxt'
+    '@pinia/nuxt',
+    '@tresjs/nuxt'
   ],
 
   devtools: {
@@ -51,10 +52,10 @@ export default defineNuxtConfig({
     '/': { prerender: true }
   },
 
-  sourcemap: {
-    server: true,
-    client: true
-  },
+  // Off on purpose in production: generating source maps for both bundles pushed the build
+  // past Node's default heap (~4 GB) during the Nitro server bundle, which used to be hidden
+  // behind a NODE_OPTIONS=--max-old-space-size bump in the package.json scripts.
+  sourcemap: false,
 
   compatibilityDate: '2025-01-15',
 

@@ -23,6 +23,10 @@
     "profile": "Profile",
     "gallery": "Gallery",
     "interactive_view": "Interactive View",
+    "view_3d": "View in 3D",
+    "view_image": "View image",
+    "artistic_view": "Artist's view",
+    "texture_unavailable": "3D texture unavailable",
     "wikipedia": "See on Wikipedia",
     "previous_image": "Previous image",
     "next_image": "Next image"
