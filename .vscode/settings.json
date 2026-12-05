@@ -1,5 +1,17 @@
 {
-  "cSpell.words": ["chrts", "decouvreur", "langlinks", "semimajor", "vcharts"],
+  "cSpell.words": [
+    "chrts",
+    "decouvreur",
+    "eris",
+    "haumea",
+    "jupiter",
+    "langlinks",
+    "makemake",
+    "saturn",
+    "semimajor",
+    "uranus",
+    "vcharts"
+  ],
   "chat.tools.terminal.autoApprove": {
     "pnpm": true
   },
