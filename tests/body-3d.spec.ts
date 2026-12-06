@@ -21,7 +21,7 @@ function trackTextureRequests(page: Page) {
 
 /**
  * `app/assets/textures/<slug>.jpg` is the manifest: the file exists for jupiter and not for
- * earth, so the button is the observable proof that the build-time glob drives the UI.
+ * phobos, so the button is the observable proof that the build-time glob drives the UI.
  */
 test('shows the 3D view only for a body with a texture', async ({ page, goto }) => {
   const textures = trackTextureRequests(page)
@@ -38,7 +38,7 @@ test('shows the 3D view only for a body with a texture', async ({ page, goto }) 
   // Vite hashes the emitted file, so assert the slug rather than the full path.
   await expect.poll(() => textures.some(path => path.includes('jupiter'))).toBe(true)
 
-  await goto('/catalog/earth', { waitUntil: 'hydration' })
+  await goto('/catalog/phobos', { waitUntil: 'hydration' })
   await expect(page.getByRole('button', { name: TOGGLE_NAME })).toHaveCount(0)
 })
 

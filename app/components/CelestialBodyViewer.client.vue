@@ -89,17 +89,8 @@ onBeforeUnmount(() => {
         :max-distance="5.5"
       />
 
-      <TresAmbientLight :intensity="isStar ? 1.6 : 0.4" />
-      <template v-if="!isStar">
-        <TresDirectionalLight
-          :position="[5, 2, 4]"
-          :intensity="2.4"
-        />
-        <TresDirectionalLight
-          :position="[-4, -1, -3]"
-          :intensity="0.5"
-        />
-      </template>
+      <TresAmbientLight :intensity="isStar ? 1.6 : 0.08" />
+      <BodyViewerLights v-if="!isStar" />
 
       <TresMesh>
         <TresSphereGeometry :args="[1, 96, 96]" />
