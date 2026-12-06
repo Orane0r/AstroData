@@ -85,8 +85,7 @@ onBeforeUnmount(() => {
         :enable-damping="true"
         :damping-factor="0.08"
         :enable-pan="false"
-        :min-distance="1.6"
-        :max-distance="5.5"
+        :enable-zoom="false"
       />
 
       <TresAmbientLight :intensity="isStar ? 1.6 : 0.08" />
