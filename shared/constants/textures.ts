@@ -8,6 +8,9 @@ export const TEXTURE_METADATA: Record<string, TextureMetadata> = {
   ceres: {
     isArtistic: true
   },
+  earth: {
+    isArtistic: false
+  },
   eris: {
     isArtistic: true
   },

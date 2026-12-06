@@ -17,6 +17,11 @@ const { t } = useI18n()
 
 const texture = getBodyTexture(props.slug)
 
+/**
+ * A star emits its own light: no need to light it, and it must not be shaded.
+ */
+const isStar = computed(() => props.type === 'Star')
+
 const isArtisticTexture = computed(() => texture?.isArtistic === true)
 
 const map = shallowRef<Texture | null>(null)
@@ -59,7 +64,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="aspect-square overflow-hidden rounded-xl"
+    class="group relative w-full aspect-square overflow-hidden rounded-xl"
     role="img"
     :aria-label="t('body_sheet.interactive_view')"
   >
@@ -84,19 +89,26 @@ onBeforeUnmount(() => {
         :max-distance="5.5"
       />
 
-      <TresAmbientLight :intensity="0.4" />
-      <TresDirectionalLight
-        :position="[5, 2, 4]"
-        :intensity="2.4"
-      />
-      <TresDirectionalLight
-        :position="[-4, -1, -3]"
-        :intensity="0.5"
-      />
+      <TresAmbientLight :intensity="isStar ? 1.6 : 0.4" />
+      <template v-if="!isStar">
+        <TresDirectionalLight
+          :position="[5, 2, 4]"
+          :intensity="2.4"
+        />
+        <TresDirectionalLight
+          :position="[-4, -1, -3]"
+          :intensity="0.5"
+        />
+      </template>
 
       <TresMesh>
         <TresSphereGeometry :args="[1, 96, 96]" />
+        <TresMeshBasicMaterial
+          v-if="isStar"
+          :map="map"
+        />
         <TresMeshPhongMaterial
+          v-else
           :map="map"
           :shininess="6"
           specular="#1a1a1a"
