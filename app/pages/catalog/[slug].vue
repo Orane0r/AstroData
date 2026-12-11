@@ -255,7 +255,6 @@ const categories: Record<string, BulletLegendItemInterface> = {
 </script>
 
 <template>
-  <!-- TODO enlever la fonction de zoom en mode 3D -->
   <!-- No body, no sheet: an unknown slug throws above and lets the error page show. -->
   <UPage v-if="body">
     <UPageBody>
