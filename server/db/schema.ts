@@ -15,7 +15,9 @@ export const celestialBodies = sqliteTable('celestial_bodies', {
     (): AnySQLiteColumn => celestialBodies.id
   ),
   name: text().notNull(),
-  // Public identifier used in URLs, so that a re-seed (which resets `id`) does not break links.
+  /**
+   * Public identifier used in URLs.
+   */
   slug: text().notNull().unique(),
   type: text({
     enum: CELESTIAL_BODY_TYPES
@@ -37,6 +39,8 @@ export const celestialBodies = sqliteTable('celestial_bodies', {
   sideralOrbit: real().notNull(),
   // hours
   sideralRotation: real().notNull(),
+  // degrees
+  axialTilt: real(),
   // km
   semimajorAxis: real().notNull().default(0),
   alternativeName: text(),
