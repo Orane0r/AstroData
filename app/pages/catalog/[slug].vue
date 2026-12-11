@@ -49,6 +49,10 @@ const toggle3DLabel = computed(() => is3DViewOpen.value
 const toggle3DIcon = computed(() => is3DViewOpen.value
   ? 'i-solar-gallery-wide-outline'
   : 'i-solar-box-minimalistic-outline')
+
+function toggle3DView() {
+  is3DViewOpen.value = !is3DViewOpen.value
+}
 // Parallel for time saving
 const [{ data: averages }, { data: moons }] = await Promise.all([
   useFetch('/api/celestial-bodies/averages', {
@@ -272,13 +276,15 @@ const categories: Record<string, BulletLegendItemInterface> = {
               :icon="toggle3DIcon"
               :label="toggle3DLabel"
               :aria-pressed="is3DViewOpen"
-              @click="is3DViewOpen = !is3DViewOpen"
+              @click="toggle3DView"
             />
           </div>
           <LazyCelestialBodyViewer
             v-if="is3DViewOpen"
             :slug="body.slug"
             :type="body.type"
+            :rotation-period="body.sideralRotation"
+            :axial-tilt="body.axialTilt"
           />
           <NuxtImg
             v-else

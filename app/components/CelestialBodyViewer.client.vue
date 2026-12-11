@@ -11,6 +11,8 @@ import type { CelestialBodyType } from '~~/shared/types/db'
 const props = defineProps<{
   slug: string
   type: CelestialBodyType
+  rotationPeriod?: number
+  axialTilt?: number | null
 }>()
 
 const { t } = useI18n()
@@ -80,8 +82,6 @@ onBeforeUnmount(() => {
         :position="[0, 0, 3.2]"
       />
       <OrbitControls
-        :auto-rotate="true"
-        :auto-rotate-speed="0.6"
         :enable-damping="true"
         :damping-factor="0.08"
         :enable-pan="false"
@@ -91,19 +91,12 @@ onBeforeUnmount(() => {
       <TresAmbientLight :intensity="isStar ? 1.6 : 0.08" />
       <BodyViewerLights v-if="!isStar" />
 
-      <TresMesh>
-        <TresSphereGeometry :args="[1, 96, 96]" />
-        <TresMeshBasicMaterial
-          v-if="isStar"
-          :map="map"
-        />
-        <TresMeshPhongMaterial
-          v-else
-          :map="map"
-          :shininess="6"
-          specular="#1a1a1a"
-        />
-      </TresMesh>
+      <BodyViewerSphere
+        :map="map"
+        :is-star="isStar"
+        :rotation-period="rotationPeriod"
+        :axial-tilt="axialTilt"
+      />
     </TresCanvas>
 
     <div

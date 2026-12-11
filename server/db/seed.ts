@@ -12,7 +12,7 @@ import wikipediaData from '../data/wikipedia.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 2
+export const SEED_DATA_VERSION = 3
 
 type SeedOptions = {
   onProgress?: (done: number, total: number) => void

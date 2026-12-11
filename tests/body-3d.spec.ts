@@ -64,3 +64,61 @@ test('shows the artist caption on hover, for an artistic texture only', async ({
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText(/Vue d'artiste|Artist's view/)).toHaveCount(0)
 })
+
+/** State of the textured mesh, as `BodyViewerSphere` publishes it. */
+type SphereState = {
+  /** Spin around the (tilted) pole, in radians. */
+  y: number
+  /** Axial tilt applied to the parent group, in radians. */
+  tiltZ: number
+  /** `performance.now()`, in milliseconds. */
+  t: number
+}
+
+/**
+ * Neither the spin nor the tilt is visible in the DOM, and `OrbitControls.autoRotate`
+ * used to hide the spin behind a camera move. `BodyViewerSphere` publishes a
+ * read-only snapshot for this: a production build has no component back-reference
+ * (`__vueParentComponent` and `app._instance` are dev-only), so the scene graph is
+ * otherwise unreachable.
+ */
+async function readSphere(page: Page): Promise<SphereState | null> {
+  return await page.evaluate(`window.__astroDataSphere ? window.__astroDataSphere() : null`)
+}
+
+/**
+ * The body turns at its real rotation period (1 h per second), whatever the frame
+ * rate. `OrbitControls.autoRotate`, in the three-stdlib version bundled by cientos,
+ * applies `autoRotateSpeed` per image: that made Jupiter take 3-4 s instead of
+ * 10 s on a 144-165 Hz screen, and no DOM assertion could see it.
+ */
+test('turns the body at its real rotation period', async ({ page, goto }) => {
+  await goto('/catalog/jupiter', { waitUntil: 'hydration' })
+  await page.getByRole('button', { name: TOGGLE_NAME }).click()
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 })
+  // A hidden page throttles the render loop and coarsens `performance.now()`,
+  // which skews the measured period.
+  await page.bringToFront()
+
+  // The mesh appears with the texture.
+  await expect.poll(() => readSphere(page), { timeout: 15_000 }).not.toBeNull()
+
+  const first = await readSphere(page)
+  await page.waitForTimeout(4000)
+  const second = await readSphere(page)
+
+  if (!first || !second) {
+    throw new Error('BodyViewerSphere did not publish a snapshot')
+  }
+
+  const elapsed = (second.t - first.t) / 1000
+  const period = elapsed * 2 * Math.PI / (second.y - first.y)
+
+  // Jupiter is prograde...
+  expect(second.y).toBeGreaterThan(first.y)
+  // ...and turns once in 9.925 s: one simulated hour per second.
+  expect(period).toBeGreaterThan(9.925 * 0.9)
+  expect(period).toBeLessThan(9.925 * 1.1)
+  // Its 3.12° axial tilt is applied to the group that carries the mesh.
+  expect(second.tiltZ).toBeCloseTo(3.12 * Math.PI / 180, 2)
+})
