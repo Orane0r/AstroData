@@ -143,6 +143,7 @@ interface Characteristic {
   }
 }
 
+// TODO rajouter l'inclinaison (axial tilt)
 const characteristics = computed<Characteristic[]>(() => {
   if (!body.value) {
     return []
