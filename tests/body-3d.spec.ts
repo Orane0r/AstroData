@@ -65,7 +65,7 @@ test('shows the artist caption on hover, for an artistic texture only', async ({
   await expect(page.getByText(/Vue d'artiste|Artist's view/)).toHaveCount(0)
 })
 
-/** State of the textured mesh, as `BodyViewerSphere` publishes it. */
+/** State of the textured mesh, as `ViewerBodySphere` publishes it. */
 type SphereState = {
   /** Spin around the (tilted) pole, in radians. */
   y: number
@@ -73,11 +73,15 @@ type SphereState = {
   tiltZ: number
   /** `performance.now()`, in milliseconds. */
   t: number
+  /** Inner ring radius in body radii, null when the body has no textured ring. */
+  ringInner: number | null
+  /** Outer ring radius in body radii. */
+  ringOuter: number | null
 }
 
 /**
  * Neither the spin nor the tilt is visible in the DOM, and `OrbitControls.autoRotate`
- * used to hide the spin behind a camera move. `BodyViewerSphere` publishes a
+ * used to hide the spin behind a camera move. `ViewerBodySphere` publishes a
  * read-only snapshot for this: a production build has no component back-reference
  * (`__vueParentComponent` and `app._instance` are dev-only), so the scene graph is
  * otherwise unreachable.
@@ -108,7 +112,7 @@ test('turns the body at its real rotation period', async ({ page, goto }) => {
   const second = await readSphere(page)
 
   if (!first || !second) {
-    throw new Error('BodyViewerSphere did not publish a snapshot')
+    throw new Error('ViewerBodySphere did not publish a snapshot')
   }
 
   const elapsed = (second.t - first.t) / 1000
@@ -121,4 +125,31 @@ test('turns the body at its real rotation period', async ({ page, goto }) => {
   expect(period).toBeLessThan(9.925 * 1.1)
   // Its 3.12° axial tilt is applied to the group that carries the mesh.
   expect(second.tiltZ).toBeCloseTo(3.12 * Math.PI / 180, 2)
+})
+
+/**
+ * The ring annulus is sized from the `planet_rings` rows the Saturn strip covers
+ * (D ring inner edge to F ring), not from a constant in the component.
+ */
+test('sizes Saturn rings from the seeded data', async ({ page, goto }) => {
+  const textures: string[] = []
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname
+    if (/\.png$/i.test(path)) {
+      textures.push(path)
+    }
+  })
+
+  await goto('/catalog/saturn', { waitUntil: 'hydration' })
+  await page.getByRole('button', { name: TOGGLE_NAME }).click()
+  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 })
+
+  await expect.poll(async () => (await readSphere(page))?.ringOuter ?? null, { timeout: 15_000 })
+    .toBeCloseTo(139826 / 58232, 2)
+
+  const state = await readSphere(page)
+
+  expect(state?.ringInner).toBeCloseTo(66900 / 58232, 2)
+  expect(state?.ringOuter).toBeCloseTo(139826 / 58232, 2)
+  await expect.poll(() => textures.some(path => path.includes('saturn'))).toBe(true)
 })

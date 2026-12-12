@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { OrbitControls } from '@tresjs/cientos'
 import { TresCanvas } from '@tresjs/core'
-import { SRGBColorSpace, TextureLoader } from 'three'
+import { MathUtils, SRGBColorSpace, TextureLoader } from 'three'
 
-import { getBodyTexture } from '~/utils/textures'
+import { getBodyTexture, getRingTexture } from '~/utils/textures'
+import { ringGeometryRadii } from '~~/shared/utils/rings'
 
 import type { Texture } from 'three'
-import type { CelestialBodyType } from '~~/shared/types/db'
+import type { CelestialBodyType, PlanetRing } from '~~/shared/types/db'
 
 const props = defineProps<{
   slug: string
   type: CelestialBodyType
+  meanRadius: number
+  rings?: PlanetRing[]
   rotationPeriod?: number
   axialTilt?: number | null
 }>()
@@ -18,6 +21,7 @@ const props = defineProps<{
 const { t } = useI18n()
 
 const texture = getBodyTexture(props.slug)
+const ringTexture = getRingTexture(props.slug)
 
 /**
  * A star emits its own light: no need to light it, and it must not be shaded.
@@ -27,7 +31,31 @@ const isStar = computed(() => props.type === 'Star')
 const isArtisticTexture = computed(() => texture?.isArtistic === true)
 
 const map = shallowRef<Texture | null>(null)
+const ringMap = shallowRef<Texture | null>(null)
 const isLoading = ref(true)
+
+/**
+ * Rings are sized from the seeded radii of the rings the strip covers.
+ */
+const ringRadii = computed(() => {
+  if (!ringTexture || !props.meanRadius) {
+    return null
+  }
+  return ringGeometryRadii(props.rings ?? [], ringTexture.covers, props.meanRadius)
+})
+
+/**
+ * The body fits the square canvas, and the rings must fit too: the camera backs
+ * off with the outer radius instead of a fixed distance.
+ */
+const cameraPosition = computed<[number, number, number]>(() => {
+  const outer = ringRadii.value?.outer
+  if (!outer) {
+    return [0, 0, 3.2]
+  }
+  const distance = outer * 1.08 / Math.tan(MathUtils.degToRad(45 / 2))
+  return [0, distance * 0.42, distance * 0.91]
+})
 
 let isUnmounted = false
 
@@ -47,20 +75,26 @@ async function loadTexture(url: string | undefined) {
 }
 
 onMounted(async () => {
-  const loaded = await loadTexture(texture?.url)
+  const [loaded, loadedRing] = await Promise.all([
+    loadTexture(texture?.url),
+    loadTexture(ringRadii.value ? ringTexture?.url : undefined)
+  ])
 
   if (isUnmounted) {
     loaded?.dispose()
+    loadedRing?.dispose()
     return
   }
 
   map.value = loaded
+  ringMap.value = loadedRing
   isLoading.value = false
 })
 
 onBeforeUnmount(() => {
   isUnmounted = true
   map.value?.dispose()
+  ringMap.value?.dispose()
 })
 </script>
 
@@ -79,7 +113,7 @@ onBeforeUnmount(() => {
     >
       <TresPerspectiveCamera
         :args="[45, 1, 0.1, 100]"
-        :position="[0, 0, 3.2]"
+        :position="cameraPosition"
       />
       <OrbitControls
         :enable-damping="true"
@@ -89,13 +123,14 @@ onBeforeUnmount(() => {
       />
 
       <TresAmbientLight :intensity="isStar ? 1.6 : 0.08" />
-      <BodyViewerLights v-if="!isStar" />
+      <ViewerBodyLights v-if="!isStar" />
 
-      <BodyViewerSphere
+      <ViewerBodySphere
         :map="map"
         :is-star="isStar"
         :rotation-period="rotationPeriod"
         :axial-tilt="axialTilt"
+        :rings="ringRadii && ringMap ? { map: ringMap, inner: ringRadii.inner, outer: ringRadii.outer } : undefined"
       />
     </TresCanvas>
 

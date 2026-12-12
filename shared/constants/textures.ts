@@ -1,4 +1,4 @@
-import type { TextureMetadata } from '../types/texture'
+import type { RingTextureMetadata, TextureMetadata } from '../types/texture'
 
 /**
  * Metadata for the files in `app/assets/textures/`, keyed by body slug.
@@ -46,5 +46,19 @@ export const TEXTURE_METADATA: Record<string, TextureMetadata> = {
   },
   venus: {
     isArtistic: false
+  }
+}
+
+/**
+ * Metadata for the files in `app/assets/textures/rings/`, keyed by body slug.
+ * `covers` names the rows of `planet_rings` the strip depicts, so the 3D model
+ * can size the annulus from the seeded radii instead of hardcoding kilometers.
+ */
+export const RING_TEXTURE_METADATA: Record<string, RingTextureMetadata> = {
+  saturn: {
+    covers: ['D ring', 'C ring', 'B ring', 'A ring', 'F ring']
+  },
+  uranus: {
+    covers: ['6', '5', '4', 'Alpha', 'Beta', 'Eta', 'Gamma', 'Delta', 'Lambda', 'Epsilon']
   }
 }

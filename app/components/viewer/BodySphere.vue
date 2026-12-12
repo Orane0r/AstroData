@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { MathUtils } from 'three'
+import { DoubleSide, MathUtils } from 'three'
 
+import { createRingGeometry } from '~/utils/ring-geometry'
 import { displayTilt, rotationAngularSpeed } from '~~/shared/utils/rotation'
 
 import type { Mesh, Texture } from 'three'
@@ -16,6 +17,11 @@ const props = defineProps<{
   isStar: boolean
   rotationPeriod?: number | null
   axialTilt?: number | null
+  rings?: {
+    map: Texture
+    inner: number
+    outer: number
+  }
 }>()
 
 /**
@@ -28,14 +34,36 @@ const angularSpeed = computed(() => rotationAngularSpeed(props.rotationPeriod))
 
 const mesh = shallowRef<Mesh | null>(null)
 
-/** Reads the two motions of the body; the e2e test's only window into the scene. */
+const ringGeometry = computed(() => props.rings
+  ? createRingGeometry(props.rings.inner, props.rings.outer)
+  : null)
+
+watch(ringGeometry, (_, previous) => previous?.dispose())
+
+/**
+ * Reads the two motions of the body; the e2e test's only window into the scene.
+ */
 type SphereSnapshot = {
-  /** Spin around the (tilted) pole, in radians. */
+  /**
+   * Spin around the (tilted) pole, in radians.
+   */
   y: number
-  /** Axial tilt applied to the parent group, in radians. */
+  /**
+   * Axial tilt applied to the parent group, in radians.
+   */
   tiltZ: number
-  /** `performance.now()`, in milliseconds. */
+  /**
+   * `performance.now()`, in milliseconds.
+   */
   t: number
+  /**
+   * Inner ring radius in body radii, null when the body has no textured ring.
+   */
+  ringInner: number | null
+  /**
+   * Outer ring radius in body radii.
+   */
+  ringOuter: number | null
 }
 
 /**
@@ -52,7 +80,9 @@ function snapshot(): SphereSnapshot | null {
   return {
     y: current.rotation.y,
     tiltZ: current.parent?.rotation.z ?? 0,
-    t: performance.now()
+    t: performance.now(),
+    ringInner: props.rings?.inner ?? null,
+    ringOuter: props.rings?.outer ?? null
   }
 }
 
@@ -61,6 +91,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  ringGeometry.value?.dispose()
   delete (window as unknown as { __astroDataSphere?: () => SphereSnapshot | null }).__astroDataSphere
 })
 
@@ -88,6 +119,21 @@ useLoop().onBeforeRender(({ delta }) => {
         :map="map"
         :shininess="6"
         specular="#1a1a1a"
+      />
+    </TresMesh>
+    <TresMesh
+      v-if="rings && ringGeometry"
+      :rotation="[-Math.PI / 2, 0, 0]"
+    >
+      <primitive
+        :object="ringGeometry"
+        attach="geometry"
+      />
+      <TresMeshBasicMaterial
+        :map="rings.map"
+        :side="DoubleSide"
+        transparent
+        :depth-write="false"
       />
     </TresMesh>
   </TresGroup>

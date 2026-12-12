@@ -1,5 +1,7 @@
 import type { SolarSystem, SolarSystemBodyData } from '../types/solar-system'
+import type { PlanetRingData } from '../types/planet-ring'
 import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/solar-system-to-db'
+import { mapPlanetRingDataToDb } from '../mappers/planet-ring-to-db'
 import { count, eq, sql } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 
@@ -7,12 +9,15 @@ import type { WikipediaLink } from '../types/wikipedia-link'
 import { consola } from 'consola'
 import solarSystemData from '../data/solar_system.json'
 import wikipediaData from '../data/wikipedia.json'
+import planetRingsData from '../data/planet_rings.json'
 
 /**
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 3
+export const SEED_DATA_VERSION = 4
+
+const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
 
 type SeedOptions = {
   onProgress?: (done: number, total: number) => void
@@ -43,6 +48,7 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
   const cachedIds: { idDb: number, idApi: string }[] = []
 
   await db.transaction(async (tx) => {
+    await tx.delete(schema.planetRings)
     await tx.delete(schema.celestialBodies)
 
     await Array.fromAsync(bodiesWithoutParent, async (body) => {
@@ -63,6 +69,18 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
         .values(await mapSolarSystemBodiesApiToDb(body, parentId, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!))
       advance()
     })
+
+    const insertedBodies = await tx
+      .select({ id: schema.celestialBodies.id, slug: schema.celestialBodies.slug })
+      .from(schema.celestialBodies)
+
+    const rings = insertedBodies.flatMap(({ id, slug }) =>
+      (RINGS_BY_SLUG[slug] ?? []).map(ring => mapPlanetRingDataToDb(ring, id))
+    )
+
+    if (rings.length > 0) {
+      await tx.insert(schema.planetRings).values(rings)
+    }
 
     await tx
       .insert(schema.seedState)

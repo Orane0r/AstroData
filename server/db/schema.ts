@@ -48,6 +48,23 @@ export const celestialBodies = sqliteTable('celestial_bodies', {
   wikipedia: text()
 })
 
+export const planetRings = sqliteTable('planet_rings', {
+  id: int().primaryKey({ autoIncrement: true }),
+  bodyId: int().notNull().references(() => celestialBodies.id, { onDelete: 'cascade' }),
+  name: text().notNull(),
+  // km
+  innerRadius: real().notNull(),
+  // km
+  outerRadius: real().notNull(),
+  thickness: text(),
+  opticalDepth: text(),
+  albedo: text(),
+  surfaceDensity: text(),
+  eccentricity: text(),
+  inclination: text(),
+  notes: text()
+})
+
 export const celestialBodiesRelations = relations(celestialBodies, ({ one, many }) => ({
   parent: one(celestialBodies, {
     fields: [celestialBodies.parentId],

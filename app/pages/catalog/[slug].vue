@@ -54,13 +54,18 @@ function toggle3DView() {
   is3DViewOpen.value = !is3DViewOpen.value
 }
 // Parallel for time saving
-const [{ data: averages }, { data: moons }] = await Promise.all([
+const [
+  { data: averages },
+  { data: moons },
+  { data: rings }
+] = await Promise.all([
   useFetch('/api/celestial-bodies/averages', {
     query: {
       type: body.value?.type
     }
   }),
-  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`)
+  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`),
+  useFetch<PlanetRing[]>(`/api/celestial-bodies/${route.params.slug}/rings`)
 ])
 // Both next fetches use the lazy option, so they only run after the page is rendered and the user can see the skeletons and because they lay on external APIs.
 const { data: description, status: descriptionStatus } = useLazyFetch<{ lang: string, extract: string } | null>(
@@ -279,10 +284,12 @@ const categories: Record<string, BulletLegendItemInterface> = {
               @click="toggle3DView"
             />
           </div>
-          <LazyCelestialBodyViewer
+          <LazyViewerCelestialBody
             v-if="is3DViewOpen"
             :slug="body.slug"
             :type="body.type"
+            :mean-radius="body.meanRadius"
+            :rings="rings ?? []"
             :rotation-period="body.sideralRotation"
             :axial-tilt="body.axialTilt"
           />
@@ -291,7 +298,7 @@ const categories: Record<string, BulletLegendItemInterface> = {
             :src="body.imageUrl"
             :alt="body.name"
             fit="contain"
-            class="rounded-xl"
+            class="w-full rounded-xl"
             @click="isDialogOpened = true"
           />
         </div>

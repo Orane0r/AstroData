@@ -24,7 +24,7 @@ const MAX_PERIOD_SECONDS = 6 * 60 * 60
 /**
  * Angular speed of the body in radians per second, negative when retrograde.
  *
- * `BodyViewerSphere` multiplies it by the delta time of the render loop, so the
+ * `ViewerBodySphere` multiplies it by the delta time of the render loop, so the
  * spin is frame-rate independent. Do not go back to `OrbitControls.autoRotate`:
  * the three-stdlib copy used by cientos treats `autoRotateSpeed` as an angle per
  * frame (it assumes 60 fps), which doubles the speed on a 144 Hz screen and
