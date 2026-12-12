@@ -57,6 +57,13 @@
       "when": 1797062552072,
       "tag": "0007_ring_radius_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797068565610,
+      "tag": "0008_chubby_captain_cross",
+      "breakpoints": true
     }
   ]
 }

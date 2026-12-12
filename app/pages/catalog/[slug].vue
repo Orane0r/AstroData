@@ -170,6 +170,31 @@ const characteristics = computed<Characteristic[]>(() => {
       icon: 'i-solar-radar-outline'
     },
     {
+      label: t('attributes.distance_from_sun'),
+      value: `${formatNumber(body.value.semimajorAxis)} ${t('units.km')}`,
+      icon: 'i-solar-sun-outline'
+    },
+    {
+      label: t('attributes.average_temperature'),
+      value: `${formatNumber(kelvinToCelsius(body.value.averageTemperature))} ${t('units.C')}`,
+      icon: 'i-solar-temperature-outline'
+    },
+    {
+      label: t('attributes.sideral_orbit'),
+      value: `${formatNumber(body.value.sideralOrbit / 365.25, 1)} ${t('units.years')}`,
+      icon: 'i-solar-round-graph-outline'
+    },
+    {
+      label: t('attributes.sideral_rotation'),
+      value: `${formatNumber(body.value.sideralRotation, 1)} ${t('units.h')}`,
+      icon: 'i-solar-planet-2-outline'
+    },
+    {
+      label: t('attributes.inclination'),
+      value: `${formatNumber(body.value.axialTilt, 0)} ${t('units.°')}`,
+      icon: 'i-solar-ruler-angular-outline'
+    },
+    {
       label: t('attributes.mass'),
       icon: 'i-solar-dumbbell-large-minimalistic-outline',
       value: '—',
@@ -190,26 +215,6 @@ const characteristics = computed<Characteristic[]>(() => {
       label: t('attributes.gravity'),
       value: `${formatNumber(body.value.gravity)} ${t('units.m/s²')}`,
       icon: 'i-solar-speedometer-max-outline'
-    },
-    {
-      label: t('attributes.average_temperature'),
-      value: `${formatNumber(kelvinToCelsius(body.value.averageTemperature))} ${t('units.C')}`,
-      icon: 'i-solar-temperature-outline'
-    },
-    {
-      label: t('attributes.sideral_orbit'),
-      value: `${formatNumber(body.value.sideralOrbit / 365.25, 1)} ${t('units.years')}`,
-      icon: 'i-solar-round-graph-outline'
-    },
-    {
-      label: t('attributes.sideral_rotation'),
-      value: `${formatNumber(body.value.sideralRotation, 1)} ${t('units.h')}`,
-      icon: 'i-solar-planet-2-outline'
-    },
-    {
-      label: t('attributes.distance_from_sun'),
-      value: `${formatNumber(body.value.semimajorAxis)} ${t('units.km')}`,
-      icon: 'i-solar-sun-outline'
     }
   ]
 })

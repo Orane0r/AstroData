@@ -5,6 +5,7 @@ import { createRingGeometry } from '~/utils/ring-geometry'
 import { displayTilt, rotationAngularSpeed } from '~~/shared/utils/rotation'
 
 import type { Mesh, Texture } from 'three'
+import { useLoop } from '@tresjs/core'
 
 /**
  * The textured sphere of the body viewer.

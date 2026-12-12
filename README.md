@@ -28,6 +28,17 @@ Make sure to install the dependencies:
 pnpm install
 ```
 
+## Database
+
+Apply the migrations (run `generate` first after editing `server/db/schema.ts`):
+
+```bash
+pnpm exec nuxt-db generate
+pnpm exec nuxt-db migrate
+```
+
+`pnpm dev` also applies pending migrations on startup and seeds an empty database.
+
 ## Development Server
 
 Start the development server on `http://localhost:3000`:

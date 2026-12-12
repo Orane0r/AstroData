@@ -45,6 +45,7 @@
     "sideral_orbit": "Période orbitale",
     "sideral_rotation": "Rotation sidérale",
     "distance_from_sun": "Distance au Soleil",
+    "inclination": "Inclinaison",
     "moons": "Lunes",
     "abbreviated": {
       "temperature": "Temp."
@@ -78,7 +79,8 @@
     "m/s²": "m/s²",
     "C": "°C",
     "years": "ans",
-    "h": "h"
+    "h": "h",
+    "°": "°"
   },
   "state": {
     "no_data": "Aucune donnée",

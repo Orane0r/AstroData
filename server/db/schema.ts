@@ -40,7 +40,7 @@ export const celestialBodies = sqliteTable('celestial_bodies', {
   // hours
   sideralRotation: real().notNull(),
   // degrees
-  axialTilt: real(),
+  axialTilt: real().notNull(),
   // km
   semimajorAxis: real().notNull().default(0),
   alternativeName: text(),
