@@ -46,6 +46,7 @@ export async function mapSolarSystemBodiesApiToDb(body: SolarSystemBodyData, par
     averageTemperature: safeNumber(body.avgTemp),
     sideralOrbit: safeNumber(body.sideralOrbit),
     sideralRotation: safeNumber(body.sideralRotation),
+    axialTilt: body.axialTilt ? safeNumber(body.axialTilt) : null,
     semimajorAxis: safeNumber(body.semimajorAxis),
     alternativeName: body.alternativeName || null,
     imageUrl: imageUrl,

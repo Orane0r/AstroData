@@ -19,6 +19,7 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 ## Layout
 
 - `app/` — Nuxt 4 srcDir: pages, components, composables, stores, utils. Components, stores and utils are auto-imported (`@pinia/nuxt`).
+- `app/components/viewer/` — the 3D viewer. Default Nuxt path prefixing applies, so the components are `ViewerBodySphere`, `ViewerBodyLights` and `ViewerCelestialBody` (used as `<LazyViewerCelestialBody>`). The folder prefix must start with a letter: a folder named `3d` produces digit-leading tags that Vue parses as native elements.
 - `app/stores/` — Pinia state that must outlive a page (currently `catalog.ts` for the filters). Pages never call a store directly: they go through its facade composable (e.g. `useCatalogFilters`) so the storage can change without touching pages.
 - `server/` — Nitro: `api/`, `db/` (Drizzle schema, seed, migrations), `services/` (NASA + Wikipedia HTTP), `mappers/`, `middleware/`, `tasks/`, `utils/`.
 - `shared/` — used by both sides via `~~/shared/...`; `shared/utils/*` is auto-imported in both app and server.
@@ -32,7 +33,8 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 
 ## Server/API quirks
 
-- `server/middleware/validation.ts` matches `/api/celestial-bodies/<slug>` plus `/moons|description|images` with a hand-written regex, then validates the format (400) and existence (404). It stores nothing: each handler re-queries by slug, so two queries per request are expected — do not reintroduce `event.context` sharing. Add any new named or nested route to the regex and its exclusion list (`averages`, `count`, `types`) or it returns 400.
+- `server/middleware/validation.ts` matches `/api/celestial-bodies/<slug>` plus `/moons|description|images|rings` with a hand-written regex, then validates the format (400) and existence (404). It stores nothing: each handler re-queries by slug, so two queries per request are expected — do not reintroduce `event.context` sharing. Add any new named or nested route to the regex and its exclusion list (`averages`, `count`, `types`) or it returns 400.
+- `GET /api/celestial-bodies/:slug/rings` returns that body's `planet_rings` rows; the body page fetches it with the other parallel requests and passes it to the viewer.
 - `db` and `schema` are Nitro auto-imports (`@nuxthub/db`); `hub:db` and `hub:db:schema` also work. Existing routes mostly use `hub:db`.
 - `images` and `description` use `defineCachedEventHandler`, so responses stay stale until the cache is invalidated; both call NASA/Wikipedia (no API key needed). Keep network out of tests.
 - Keep the top-level `import '@libsql/client'` in `nuxt.config.ts`: it prevents a libsql native-addon crash in Nitro dev workers on Windows (upstream issue linked in the comment).
@@ -40,16 +42,29 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 ## Database
 
 - Schema: `server/db/schema.ts`; commit migrations under `server/db/migrations/sqlite/`; local DB is `.data/db/sqlite.db` (gitignored).
+- `planet_rings` (schema `planetRings`) holds one row per ring component: `bodyId` FK, `innerRadius` / `outerRadius` (km), and the fact-sheet values as nullable text (`thickness`, `opticalDepth`, `albedo`, `surfaceDensity`, `eccentricity`, `inclination`, `notes`).
+- Ring data is `server/data/planet_rings.json`, keyed by body slug, with the source names `innerRadiusKm` / `outerRadiusKm`; `server/mappers/planet-ring-to-db.ts` maps them to the DB columns. Keep the source JSON names and do the rename in the mapper, as with `solar-system-to-db.ts`.
+- `0007_ring_radius_columns.sql` is hand-written (`ALTER TABLE ... RENAME COLUMN`): drizzle-kit asks an interactive rename-or-drop question for a rename and fails without a TTY. `meta/0007_snapshot.json` and `_journal.json` were aligned by hand, so check that the next `nuxt-db generate` proposes no change.
 - `pnpm exec nuxt-db generate` / `pnpm exec nuxt-db migrate` — the `npx nuxt db ...` header comment in `schema.ts` is stale. Review generated SQL: `0004_polite_punisher.sql` (the `slug` column) is hand-written to drop and recreate the table, because SQLite cannot add a `NOT NULL` column without default to a populated table.
-- `server/db/seed.ts` deletes and re-inserts every body in one transaction, reading `solar_system.json` / `wikipedia.json` through static JSON imports. It re-seeds when the table is empty, after a new entry in `_hub_migrations`, or when `SEED_DATA_VERSION` is bumped (bump it when the JSON changes without a migration). The seed is destructive: never run it against data you need.
+- `server/db/seed.ts` deletes and re-inserts every body in one transaction, reading `solar_system.json`, `wikipedia.json` and `planet_rings.json` through static JSON imports. It re-seeds when the table is empty, after a new entry in `_hub_migrations`, or when `SEED_DATA_VERSION` is bumped (bump it when the JSON changes without a migration). The seed is destructive: never run it against data you need.
 - Runtime status: `GET /api/system/database-status` runs `checkDatabaseSeed()`; `POST` retries a failed seed. Manual seed task in dev: `/_nitro/tasks/seed` (list at `/_nitro/tasks`).
 - `server/data/messier.json` and `meteorite_landings.json` are not read by any code; do not assume they are loaded.
+
+## 3D viewer
+
+- Components live in `app/components/viewer/`. `CelestialBody.client.vue` loads the body and ring textures and computes the camera: fixed `z = 3.2` without rings, `outer * 1.08 / tan(fov/2)` with them. `BodySphere.vue` owns the tilt group, the spin, and the ring annulus (a sibling of the spinning mesh, so the ring does not spin).
+- Ring textures are `app/assets/textures/rings/<slug>.<ext>`, declared in `RING_TEXTURE_METADATA` (`shared/constants/textures.ts`). `covers` must list exact `planet_rings.name` values: it is what sizes the annulus from those DB rows (`shared/utils/rings.ts`), and a typo silently drops the ring. Saturn and Uranus have one.
+- `app/utils/ring-geometry.ts` rewrites `RingGeometry` UVs to sample the strip radially (`u` from inner to outer, `v = 0.5`). The built-in UVs are a square projection: the strip would be smeared over the disc instead of forming concentric bands.
+- The code samples images full width, with no crop or alpha rewrite. If a source image has an empty margin, crop the asset itself (as done for `uranus.png`, whose black right margin was trimmed) instead of adding UV metadata. Rings render only for a body with a ring texture; there is no flat-ring fallback.
+- The axial tilt is applied around Z, so a camera on the Z axis sees the rings edge-on; the elevated camera position is what makes them visible. Uranus's folded 82.23° tilt keeps it nearly edge-on by design.
 
 ## UI conventions
 
 - Nuxt UI v4 + Tailwind v4. A custom color needs both its name in `nuxt.config.ts` (`ui.theme.colors`) and its palette in `app/app.config.ts` (`ui.colors`); palettes not shipped by Tailwind (e.g. `brown`, used by `earth`) must be declared in `app/assets/css/main.css`.
 - Icon sets: Solar (`i-solar-*`, dev-only `@iconify-json/solar`), Simple Icons, and Lucide.
 - ESLint is the formatter (no Prettier): 2 spaces, single quotes, no semicolons, `commaDangle: 'never'`, `braceStyle: '1tbs'`.
+- Comments are multiline block comments, never `//`: `/**` on its own line, ` * ` per line, ` */` on its own line (the JSDoc style already used across `shared/` and `server/`).
+- Props that belong to the same feature are grouped in one optional object instead of sibling props: `BodySphere.vue` takes `rings?: { map, inner, outer }`, present only when the body has a textured ring. Type and document the fields inline so the all-or-nothing object is explicit.
 - `app/utils/body-config.ts.ts` really has a doubled `.ts`; pages import it explicitly as `../../utils/body-config.ts` and use `useBodyTypeConfig`.
 
 ## Tests
@@ -57,9 +72,13 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 - Standing rule: after implementing a feature or changing behaviour, ask the user whether to create or update the matching test before calling the work done. Load the `test-first` skill for the layer, the file and what the test must prove.
 - Vitest projects: `unit` (`test/unit/*.test.ts`, node) and `nuxt` (`test/nuxt/*.test.ts`, happy-dom); Playwright uses `tests/` (see `playwright.config.ts`), not `test/e2e/`.
 - `unit` project covers the shared slug helpers (`test/unit/string.test.ts`): `slugify` / `isSlug` / `removeNumberPrefix`, including `isSlug('42') === true` — numeric strings are valid slugs, which is why a legacy id 404s on lookup and not on format.
+- `unit` also covers the 3D motion (`test/unit/rotation.test.ts`): `rotationAngularSpeed` (1 h per second, retrograde sign, 2 s-6 h clamp, slow default when the period is unknown) and `displayTilt` (obliquity folded into `[0, 90]`).
+- `unit` also covers rings (`test/unit/rings.test.ts`): `ringGeometryRadii` sizes the covered rows on `meanRadius` and ignores rows outside `covers`, and `mapPlanetRingDataToDb` renames `innerRadiusKm` / `outerRadiusKm`.
 - `nuxt` project covers the catalog state: `catalog-store.test.ts` (defaults, immutable `toggleType`), `catalog-filters.test.ts` (facade is store-backed; filters and page survive an unmount/remount, i.e. `/catalog` → `/catalog/:slug` → `/catalog`), `use-pagination-fetch.test.ts` (`useFetch` mocked through `mockNuxtImport`: external `page` is used, caller `query` params are forwarded, page resets to 1 synchronously on a filter change, no reset when `watch: false`).
 - Mount components with `mountSuspended` and read state through the facade, never the store: the persistence tests exist precisely because pages must not own that state.
 - Playwright (`tests/`) is the layer that proves the real thing: `catalog.spec.ts` covers the `/catalog` → body page → `/catalog` round trip (page restored, no refetch of page 1), the single request on a filter change, and the legacy numeric URL staying a 404. It records `page.on('request')` instead of reading UI classes, so styling and Nuxt UI churn does not break it.
+- `tests/body-3d.spec.ts` covers the viewer: the 3D button follows the texture manifest (`jupiter` yes, `phobos` no), the artist caption only on hover for an artistic texture, and the measured spin — it reads `window.__astroDataSphere` (a numbers-only snapshot that `ViewerBodySphere` publishes, because a production build has no `__vueParentComponent`/`app._instance` to reach the scene) and checks Jupiter's ~9.925 s period, that it turns prograde and its 3.12° tilt, plus Saturn's ring radii read from the seeded rows (1.149 → 2.401 `meanRadius`).
 - `playwright.config.ts` is pinned to `workers: 1`: each worker builds and starts its own Nuxt server (a production build), so parallel workers multiply that cost and starve each other.
 - The Playwright fixture runs a production build, so it catches build-only failures (it found the lodash named-import crash). Keep it that way rather than pointing `host` at a dev server.
+- The first request after a migration or `SEED_DATA_VERSION` bump starts a background re-seed; a Playwright run started at that moment can see the loading overlay and fail (seen once with the 3D spec). Let the seed finish and rerun.
 - `tests/example.spec.ts` is a minimal smoke test (`AstroData` title on `/`). Coverage is always on (`vitest.config.ts`).

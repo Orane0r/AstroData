@@ -72,7 +72,7 @@
       "flattening": 0.0,
       "dimension": "26.8 × 22.4 × 18.4",
       "sideralOrbit": 0.31891,
-      "sideralRotation": 0.7653,
+      "sideralRotation": 7.653,
       "aroundPlanet": {
         "planet": "mars",
         "rel": "https://api.le-systeme-solaire.net/rest/bodies/mars"
@@ -776,7 +776,7 @@
       "flattening": 0.0,
       "dimension": "10 x 8 x 7",
       "sideralOrbit": 0.29826,
-      "sideralRotation": 0.7158,
+      "sideralRotation": 7.158,
       "aroundPlanet": {
         "planet": "jupiter",
         "rel": "https://api.le-systeme-solaire.net/rest/bodies/jupiter"
@@ -820,7 +820,7 @@
       "flattening": 0.0,
       "dimension": "30 x 20 x 17",
       "sideralOrbit": 0.29478,
-      "sideralRotation": 0.7075,
+      "sideralRotation": 7.075,
       "aroundPlanet": {
         "planet": "jupiter",
         "rel": "https://api.le-systeme-solaire.net/rest/bodies/jupiter"
@@ -21651,7 +21651,7 @@
       "flattening": 0.0,
       "dimension": "",
       "sideralOrbit": 1823.115,
-      "sideralRotation": 0.174,
+      "sideralRotation": 4.196,
       "aroundPlanet": null,
       "discoveredBy": "Annibale De Gasparis",
       "discoveryDate": "17/03/1852",
@@ -22756,7 +22756,7 @@
       "flattening": 0.0,
       "dimension": "",
       "sideralOrbit": 99.0,
-      "sideralRotation": 0.25,
+      "sideralRotation": 6.09,
       "aroundPlanet": null,
       "discoveredBy": "H. G. Roe, M. E. Brown, K. M. Barkume",
       "discoveryDate": "22/09/2004",

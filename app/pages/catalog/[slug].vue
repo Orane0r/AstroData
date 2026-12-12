@@ -4,6 +4,7 @@ import type { BreadcrumbItem } from '@nuxt/ui'
 import { breakpointsTailwind, useBreakpoints, useMounted } from '@vueuse/core'
 
 import { formatNumber } from '~/utils/format-number'
+import { getBodyTexture } from '~/utils/textures'
 import { kelvinToCelsius, scientificToValue } from '~~/shared/utils/conversion'
 import { scaleToMax } from '~~/shared/utils/maths'
 import { useBodyTypeConfig } from '../../utils/body-config.ts'
@@ -21,6 +22,7 @@ const { t, locale } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
 
 const isDialogOpened = ref(false)
+const is3DViewOpen = ref(false)
 
 const { data: body, error: bodyError } = await useFetch<CelestialBody>(`/api/celestial-bodies/${route.params.slug}`)
 
@@ -32,14 +34,38 @@ if (bodyError.value) {
     fatal: true
   })
 }
+
+// The page component is reused between two slugs: don't keep the previous body's 3D view open.
+watch(() => route.params.slug, () => {
+  is3DViewOpen.value = false
+})
+
+const canShow3DView = computed(() => Boolean(body.value?.imageUrl && getBodyTexture(body.value.slug)))
+
+const toggle3DLabel = computed(() => is3DViewOpen.value
+  ? t('body_sheet.view_image')
+  : t('body_sheet.view_3d'))
+
+const toggle3DIcon = computed(() => is3DViewOpen.value
+  ? 'i-solar-gallery-wide-outline'
+  : 'i-solar-box-minimalistic-outline')
+
+function toggle3DView() {
+  is3DViewOpen.value = !is3DViewOpen.value
+}
 // Parallel for time saving
-const [{ data: averages }, { data: moons }] = await Promise.all([
+const [
+  { data: averages },
+  { data: moons },
+  { data: rings }
+] = await Promise.all([
   useFetch('/api/celestial-bodies/averages', {
     query: {
       type: body.value?.type
     }
   }),
-  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`)
+  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`),
+  useFetch<PlanetRing[]>(`/api/celestial-bodies/${route.params.slug}/rings`)
 ])
 // Both next fetches use the lazy option, so they only run after the page is rendered and the user can see the skeletons and because they lay on external APIs.
 const { data: description, status: descriptionStatus } = useLazyFetch<{ lang: string, extract: string } | null>(
@@ -122,6 +148,7 @@ interface Characteristic {
   }
 }
 
+// TODO rajouter l'inclinaison (axial tilt)
 const characteristics = computed<Characteristic[]>(() => {
   if (!body.value) {
     return []
@@ -240,15 +267,38 @@ const categories: Record<string, BulletLegendItemInterface> = {
       <UBreadcrumb :items="items" />
       <div class="flex flex-col md:flex-row gap-4">
         <div
-          v-if="body?.imageUrl"
+          v-if="body.imageUrl"
           class="flex-1 min-h-50"
         >
-          <!-- TODO bouton 3d + vue 3d -->
+          <div
+            v-if="canShow3DView"
+            class="mt-2 flex justify-end"
+          >
+            <UButton
+              class="mb-4"
+              variant="outline"
+              size="sm"
+              :icon="toggle3DIcon"
+              :label="toggle3DLabel"
+              :aria-pressed="is3DViewOpen"
+              @click="toggle3DView"
+            />
+          </div>
+          <LazyViewerCelestialBody
+            v-if="is3DViewOpen"
+            :slug="body.slug"
+            :type="body.type"
+            :mean-radius="body.meanRadius"
+            :rings="rings ?? []"
+            :rotation-period="body.sideralRotation"
+            :axial-tilt="body.axialTilt"
+          />
           <NuxtImg
+            v-else
             :src="body.imageUrl"
             :alt="body.name"
             fit="contain"
-            class="rounded-xl"
+            class="w-full rounded-xl"
             @click="isDialogOpened = true"
           />
         </div>

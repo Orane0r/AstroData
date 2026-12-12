@@ -11,18 +11,11 @@ export default defineEventHandler(async (event): Promise<CelestialBody[]> => {
     .where(eq(celestialBodies.slug, slug!))
     .limit(1)
 
-  if (!parent) {
-    throw createError({
-      status: 404,
-      statusText: `Celestial body with slug ${slug} not found.`
-    })
-  }
-
   return db
     .select()
     .from(celestialBodies)
     .where(and(
-      eq(celestialBodies.parentId, parent.id),
+      eq(celestialBodies.parentId, parent!.id),
       eq(celestialBodies.type, 'Moon')
     ))
 })

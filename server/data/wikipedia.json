@@ -1,5 +1,9 @@
 [
   {
+    "name": "Sun",
+    "url": "https://en.wikipedia.org/wiki/Sun"
+  },
+  {
     "name": "Mercury",
     "url": "https://en.wikipedia.org/wiki/Mercury_(planet)"
   },
