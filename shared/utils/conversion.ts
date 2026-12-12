@@ -9,6 +9,15 @@ export function kelvinToCelsius(tempKelvin: number): number {
   return tempKelvin - 273.15
 }
 
+/**
+ * Converts a kilometer distance in Astronomical Units.
+ * @param distanceKm Distance in kilometers.
+ * @returns Distance in Astronomical Units.
+ */
+export function kmToAU(distanceKm: number): number {
+  return distanceKm / 149597870.7 // 1 AU = 149,597,870.7 km
+}
+
 export function valueToScientific(number: number): ScientificNotation {
   if (number === 0) {
     return {

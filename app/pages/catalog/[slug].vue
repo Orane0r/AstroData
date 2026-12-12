@@ -5,7 +5,7 @@ import { breakpointsTailwind, useBreakpoints, useMounted } from '@vueuse/core'
 
 import { formatNumber } from '~/utils/format-number'
 import { getBodyTexture } from '~/utils/textures'
-import { kelvinToCelsius, scientificToValue } from '~~/shared/utils/conversion'
+import { kelvinToCelsius, kmToAU, scientificToValue } from '~~/shared/utils/conversion'
 import { scaleToMax } from '~~/shared/utils/maths'
 import { useBodyTypeConfig } from '../../utils/body-config.ts'
 import { BODY_TYPES_WITH_MOONS } from '~~/shared/constants/db.js'
@@ -171,7 +171,7 @@ const characteristics = computed<Characteristic[]>(() => {
     },
     {
       label: t('attributes.distance_from_sun'),
-      value: `${formatNumber(body.value.semimajorAxis)} ${t('units.km')}`,
+      value: `${formatNumber(body.value.semimajorAxis)} ${t('units.km')} (${formatNumber(kmToAU(body.value.semimajorAxis))} ${t('units.au')})`,
       icon: 'i-solar-sun-outline'
     },
     {

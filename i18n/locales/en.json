@@ -78,7 +78,8 @@
     "C": "°C",
     "years": "years",
     "h": "h",
-    "°": "°"
+    "°": "°",
+    "au": "au"
   },
   "state": {
     "no_data": "No data",
