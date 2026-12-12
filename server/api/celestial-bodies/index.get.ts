@@ -19,16 +19,19 @@ const querySchema = PAGINATION_QUERY_SCHEMA.extend({
 export default defineEventHandler(async (event): Promise<PaginatedApiResult<CelestialBody>> => {
   const { types, search, page, pageSize } = await getValidatedQuery(event, querySchema.parse)
 
-  const whereClause = types ? inArray(celestialBodies.type, types) : undefined
+  const whereClause = and(
+    types ? inArray(celestialBodies.type, types) : undefined,
+    search ? like(celestialBodies.name, `%${search}%`) : undefined
+  )
 
   const [data, totalResult] = await Promise.all([
     db
       .select()
       .from(celestialBodies)
-      .where(and(whereClause, search ? (like(celestialBodies.name, `%${search}%`)) : undefined))
+      .where(whereClause)
       .limit(pageSize)
       .offset((page - 1) * pageSize)
-      .orderBy(SQL_ORDER_BODY_TYPE, asc(celestialBodies.name)),
+      .orderBy(SQL_ORDER_BODY_TYPE, asc(celestialBodies.semimajorAxis), asc(celestialBodies.name)),
     db.select({ total: count() }).from(celestialBodies).where(whereClause)
   ])
 
