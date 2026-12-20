@@ -2,7 +2,7 @@ import type { Item, NasaGallery } from '../types/nasa-gallery'
 
 export async function fetchNasaImages(text: string, page: number, pageSize: number): Promise<NasaGallery> {
   const params = new URLSearchParams({
-    keywords: text,
+    q: text,
     media_type: 'image',
     page: String(page),
     page_size: String(pageSize)
