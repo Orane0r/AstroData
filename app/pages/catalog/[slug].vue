@@ -370,7 +370,7 @@ const categories: Record<string, BulletLegendItemInterface> = {
           :ui="{ body: 'flex flex-1 flex-col p-0 sm:p-0' }"
         >
           <div
-            class="min-h-0 flex-1 [&_.vue-chrts]:h-full [&_.vcharts-responsive-container]:h-full!"
+            class="min-h-0 flex-1 [&_.v-charts-active-dot]:hidden [&_.vue-chrts]:h-full [&_.vcharts-responsive-container]:h-full!"
           >
             <!-- TODO adapter les indicateurs en fonction du type de l'objet (ex : ne pas mettre le nombre de lunes si c'est une lune) -->
             <RadarChart
