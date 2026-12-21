@@ -10,6 +10,7 @@ import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
 const UBadge = resolveComponent('UBadge')
 const UAvatar = resolveComponent('UAvatar')
 const ScientificNotation = resolveComponent('ScientificNotation')
+const CelestialBodySvg = resolveComponent('CelestialBodySvg')
 
 const { t } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
@@ -52,14 +53,17 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
     },
     cell: ({ row }) => {
       const image = row.getValue('imageUrl')
-      return image
-        ? h(UAvatar, {
-            src: image,
-            alt: row.original.name,
-            size: '2xl',
-            class: 'rounded-xl'
-          })
-        : '–'
+      if (image) {
+        return h(UAvatar, {
+          src: image,
+          alt: row.original.name,
+          size: '2xl',
+          class: 'rounded-xl'
+        })
+      }
+      return h('div', { class: 'size-12 shrink-0' }, [
+        h(CelestialBodySvg, getCelestialBodySvgProps(row.original))
+      ])
     }
   },
   {

@@ -22,7 +22,6 @@ const { t, locale } = useI18n()
 
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
 
-const isDialogOpened = ref(false)
 const is3DViewOpen = ref(false)
 
 const { data: body, error: bodyError } = await useFetch<CelestialBodyWithRelations>(`/api/celestial-bodies/${route.params.slug}`)
@@ -54,19 +53,18 @@ const toggle3DIcon = computed(() => is3DViewOpen.value
 function toggle3DView() {
   is3DViewOpen.value = !is3DViewOpen.value
 }
+
 // Parallel for time saving
 const [
   { data: averages },
-  { data: moons },
-  { data: rings }
+  { data: moons }
 ] = await Promise.all([
   useFetch('/api/celestial-bodies/averages', {
     query: {
       type: body.value?.type
     }
   }),
-  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`),
-  useFetch<PlanetRing[]>(`/api/celestial-bodies/${route.params.slug}/rings`)
+  useFetch<CelestialBody[]>(`/api/celestial-bodies/${route.params.slug}/moons`)
 ])
 // Both next fetches use the lazy option, so they only run after the page is rendered and the user can see the skeletons and because they lay on external APIs.
 const { data: description, status: descriptionStatus } = useLazyFetch<{ lang: string, extract: string } | null>(
@@ -264,6 +262,8 @@ const categories: Record<string, BulletLegendItemInterface> = {
   body: { name: body.value?.name ?? '' },
   average: { name: t('radar.average', { type: BODY_TYPE_CONFIG[body.value!.type].pluralLabel.toLocaleLowerCase() }) }
 }
+
+const celestialBodySvg = computed(() => getCelestialBodySvgProps(body.value!))
 </script>
 
 <template>
@@ -272,40 +272,43 @@ const categories: Record<string, BulletLegendItemInterface> = {
     <UPageBody>
       <UBreadcrumb :items="items" />
       <div class="flex flex-col md:flex-row gap-4">
-        <div
-          v-if="body.imageUrl"
-          class="flex-1 min-h-50"
-        >
-          <div
-            v-if="canShow3DView"
-            class="mt-2 flex justify-end"
-          >
-            <UButton
-              class="mb-4"
-              variant="outline"
-              size="sm"
-              :icon="toggle3DIcon"
-              :label="toggle3DLabel"
-              :aria-pressed="is3DViewOpen"
-              @click="toggle3DView"
+        <div class="flex-1 min-h-50">
+          <template v-if="body.imageUrl">
+            <div
+              v-if="canShow3DView"
+              class="mt-2 flex justify-end"
+            >
+              <UButton
+                class="mb-4"
+                variant="outline"
+                size="sm"
+                :icon="toggle3DIcon"
+                :label="toggle3DLabel"
+                :aria-pressed="is3DViewOpen"
+                @click="toggle3DView"
+              />
+            </div>
+            <LazyViewerCelestialBody
+              v-if="is3DViewOpen"
+              :slug="body.slug"
+              :type="body.type"
+              :mean-radius="body.meanRadius"
+              :rings="body.rings ?? []"
+              :rotation-period="body.sideralRotation"
+              :axial-tilt="body.axialTilt"
             />
-          </div>
-          <LazyViewerCelestialBody
-            v-if="is3DViewOpen"
-            :slug="body.slug"
-            :type="body.type"
-            :mean-radius="body.meanRadius"
-            :rings="rings ?? []"
-            :rotation-period="body.sideralRotation"
-            :axial-tilt="body.axialTilt"
-          />
-          <NuxtImg
+            <NuxtImg
+              v-else
+              :src="body.imageUrl"
+              :alt="body.name"
+              fit="contain"
+              class="w-full rounded-xl"
+            />
+          </template>
+          <CelestialBodySvg
             v-else
-            :src="body.imageUrl"
-            :alt="body.name"
-            fit="contain"
-            class="w-full rounded-xl"
-            @click="isDialogOpened = true"
+            v-bind="celestialBodySvg"
+            class="max-h-125"
           />
         </div>
         <div class="flex-2 min-h-50 flex flex-col gap-4">

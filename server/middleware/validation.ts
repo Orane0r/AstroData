@@ -1,6 +1,6 @@
 import { celestialBodies } from 'hub:db:schema'
-import { isSlug } from '~~/shared/utils/string'
 import { eq } from 'drizzle-orm'
+import { isSlug } from '~~/shared/utils/string'
 import z from 'zod'
 
 const slugParamSchema = z.object({
@@ -15,7 +15,6 @@ const STATIC_SEGMENTS = new Set(['averages', 'count', 'types'])
 
 /**
  * Validates every body-scoped route (`/api/celestial-bodies/:slug/...`).
- * Only the slug segment is read, so new nested routes need no change here.
  */
 export default defineEventHandler(async (event) => {
   const segments = getRequestURL(event).pathname.split('/').filter(Boolean)
