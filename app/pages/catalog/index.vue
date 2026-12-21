@@ -4,9 +4,13 @@ import round from 'lodash/round'
 import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
+import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
+
 const UBadge = resolveComponent('UBadge')
 const UAvatar = resolveComponent('UAvatar')
 const ScientificNotation = resolveComponent('ScientificNotation')
+const CelestialBodySvg = resolveComponent('CelestialBodySvg')
 
 const { t } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
@@ -23,7 +27,7 @@ const {
   status: bodiesStatus,
   error: bodiesError,
   refresh: bodiesRefresh
-} = await usePaginationFetch<CelestialBody>('/api/celestial-bodies', {
+} = await usePaginationFetch<CelestialBodyWithRelations>('/api/celestial-bodies', {
   page,
   query: {
     types: selectedTypes,
@@ -37,7 +41,7 @@ const total = computed(() => bodiesResult.value?.total ?? 0)
 
 const { data: types } = await useFetch('/api/celestial-bodies/types')
 
-const columns: TableColumn<CelestialBody>[] = [
+const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     accessorKey: 'imageUrl',
     header: '',
@@ -49,14 +53,17 @@ const columns: TableColumn<CelestialBody>[] = [
     },
     cell: ({ row }) => {
       const image = row.getValue('imageUrl')
-      return image
-        ? h(UAvatar, {
-            src: image,
-            alt: row.original.name,
-            size: '2xl',
-            class: 'rounded-xl'
-          })
-        : '–'
+      if (image) {
+        return h(UAvatar, {
+          src: image,
+          alt: row.original.name,
+          size: '2xl',
+          class: 'rounded-xl'
+        })
+      }
+      return h('div', { class: 'size-12 shrink-0' }, [
+        h(CelestialBodySvg, getCelestialBodySvgProps(row.original))
+      ])
     }
   },
   {
@@ -147,7 +154,7 @@ const totalCount = computed(() => {
   return sum(Object.values(count.value))
 })
 
-const onClickRow = async (row: TableRow<CelestialBody>) => {
+const onClickRow = async (row: TableRow<CelestialBodyWithRelations>) => {
   await navigateTo(`/catalog/${row.original.slug}`)
 }
 </script>

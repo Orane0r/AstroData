@@ -1,8 +1,14 @@
+import type { CelestialBody, PlanetRing } from './db'
+
 import type { ScientificNotation } from './math'
 
 export type PaginatedApiResult<T> = {
   data: T[]
   total: number
+}
+
+export type CelestialBodyWithRelations = CelestialBody & {
+  rings?: PlanetRing[]
 }
 
 export type CelestialBodyAverages = {

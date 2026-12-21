@@ -1,8 +1,10 @@
-import { celestialBodies } from 'hub:db:schema'
+import { celestialBodies, planetRings } from 'hub:db:schema'
 import { db } from 'hub:db'
 import { eq } from 'drizzle-orm'
 
-export default defineEventHandler(async (event): Promise<CelestialBody> => {
+import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+
+export default defineEventHandler(async (event): Promise<CelestialBodyWithRelations> => {
   const slug = getRouterParam(event, 'slug')
   const [body] = await db
     .select()
@@ -17,5 +19,10 @@ export default defineEventHandler(async (event): Promise<CelestialBody> => {
     })
   }
 
-  return body
+  const rings = await db
+    .select()
+    .from(planetRings)
+    .where(eq(planetRings.bodyId, body.id))
+
+  return rings.length > 0 ? { ...body, rings } : body
 })

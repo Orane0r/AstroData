@@ -65,7 +65,7 @@ function isGalleryPage(pageNumber: number): (response: Response) => boolean {
   }
 }
 
-test('does not reserve room for the image when the body has none', async ({ page, goto, request }) => {
+test('shows the SVG model in the image column when the body has none', async ({ page, goto, request }) => {
   const body = (await firstBodies(request)).find(candidate => !candidate.imageUrl)
 
   if (!body) {
@@ -76,10 +76,10 @@ test('does not reserve room for the image when the body has none', async ({ page
 
   const heading = page.getByRole('heading', { level: 1, name: body.name })
   await expect(heading).toBeVisible()
+  await expect(page.locator('svg[viewBox="-30 -30 160 160"]')).toBeVisible()
 
-  // With the old markup the image `v-if` sat on the `NuxtImg`, so the empty
-  // `flex-1` column still took a third of the row and pushed the title right.
-  expect(Math.abs(await leftEdge(heading) - await contentLeft(page))).toBeLessThan(2)
+  // The SVG stand-in occupies the same column as the photo would.
+  expect(await leftEdge(heading) - await contentLeft(page)).toBeGreaterThan(24)
 })
 
 test('still offsets the title when the body has an image', async ({ page, goto, request }) => {
