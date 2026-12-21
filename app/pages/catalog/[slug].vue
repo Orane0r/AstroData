@@ -5,6 +5,7 @@ import { breakpointsTailwind, useBreakpoints, useMounted } from '@vueuse/core'
 
 import { formatNumber } from '~/utils/format-number'
 import { getBodyTexture } from '~/utils/textures'
+import type { CelestialBodyWithRelations } from '~~/shared/types/api'
 import { kelvinToCelsius, kmToAU, scientificToValue } from '~~/shared/utils/conversion'
 import { scaleToMax } from '~~/shared/utils/maths'
 import { useBodyTypeConfig } from '../../utils/body-config.ts'
@@ -24,7 +25,7 @@ const BODY_TYPE_CONFIG = useBodyTypeConfig()
 const isDialogOpened = ref(false)
 const is3DViewOpen = ref(false)
 
-const { data: body, error: bodyError } = await useFetch<CelestialBody>(`/api/celestial-bodies/${route.params.slug}`)
+const { data: body, error: bodyError } = await useFetch<CelestialBodyWithRelations>(`/api/celestial-bodies/${route.params.slug}`)
 
 // Unknown slug (including legacy numeric URLs): show a 404 page instead of a broken sheet.
 if (bodyError.value) {

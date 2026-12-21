@@ -7,16 +7,29 @@ const slugParamSchema = z.object({
   slug: z.string().refine(isSlug, 'Not a canonical slug.')
 })
 
-export default defineEventHandler(async (event) => {
-  const pathname = getRequestURL(event).pathname
-  const match = /^\/api\/celestial-bodies\/([^/]+)(?:\/(?:moons|description|images|rings))?\/?$/.exec(pathname)
+/**
+ * Top-level routes under /api/celestial-bodies that are not body slugs.
+ * Any new static endpoint there must be listed here.
+ */
+const STATIC_SEGMENTS = new Set(['averages', 'count', 'types'])
 
-  if (!match?.[1]) {
+/**
+ * Validates every body-scoped route (`/api/celestial-bodies/:slug/...`).
+ * Only the slug segment is read, so new nested routes need no change here.
+ */
+export default defineEventHandler(async (event) => {
+  const segments = getRequestURL(event).pathname.split('/').filter(Boolean)
+
+  /**
+   * The slug is always the third segment: /api/celestial-bodies/<slug>/...
+   * Extra segments, nested paths and trailing slashes can be ignored.
+   */
+  if (segments[0] !== 'api' || segments[1] !== 'celestial-bodies' || !segments[2]) {
     return
   }
 
-  const rawSlug = match[1]
-  if (['averages', 'count', 'types'].includes(rawSlug) && !pathname.endsWith('/moons')) {
+  const rawSlug = segments[2]
+  if (STATIC_SEGMENTS.has(rawSlug)) {
     return
   }
 

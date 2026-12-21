@@ -4,6 +4,9 @@ import round from 'lodash/round'
 import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
+import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
+
 const UBadge = resolveComponent('UBadge')
 const UAvatar = resolveComponent('UAvatar')
 const ScientificNotation = resolveComponent('ScientificNotation')
@@ -23,7 +26,7 @@ const {
   status: bodiesStatus,
   error: bodiesError,
   refresh: bodiesRefresh
-} = await usePaginationFetch<CelestialBody>('/api/celestial-bodies', {
+} = await usePaginationFetch<CelestialBodyWithRelations>('/api/celestial-bodies', {
   page,
   query: {
     types: selectedTypes,
@@ -37,7 +40,7 @@ const total = computed(() => bodiesResult.value?.total ?? 0)
 
 const { data: types } = await useFetch('/api/celestial-bodies/types')
 
-const columns: TableColumn<CelestialBody>[] = [
+const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     accessorKey: 'imageUrl',
     header: '',
@@ -147,7 +150,7 @@ const totalCount = computed(() => {
   return sum(Object.values(count.value))
 })
 
-const onClickRow = async (row: TableRow<CelestialBody>) => {
+const onClickRow = async (row: TableRow<CelestialBodyWithRelations>) => {
   await navigateTo(`/catalog/${row.original.slug}`)
 }
 </script>

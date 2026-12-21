@@ -74,6 +74,15 @@ export const celestialBodiesRelations = relations(celestialBodies, ({ one, many 
 
   children: many(celestialBodies, {
     relationName: 'parent'
+  }),
+
+  rings: many(planetRings)
+}))
+
+export const planetRingsRelations = relations(planetRings, ({ one }) => ({
+  body: one(celestialBodies, {
+    fields: [planetRings.bodyId],
+    references: [celestialBodies.id]
   })
 }))
 
