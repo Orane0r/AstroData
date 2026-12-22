@@ -5,6 +5,7 @@ import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
 import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+import { valueToScientific } from '~~/shared/utils/conversion'
 import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
 
 const UBadge = resolveComponent('UBadge')
@@ -91,11 +92,11 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
     }
   },
   {
-    accessorKey: 'meanRadius',
+    accessorKey: 'meanRadiusKm',
     header: t('attributes.size'),
     cell: ({ row }) => {
-      const meanRadius = row.getValue('meanRadius')
-      return meanRadius ? `${round(meanRadius as number)} ${t('units.km')}` : '–'
+      const meanRadiusKm = row.getValue('meanRadiusKm')
+      return meanRadiusKm ? `${round(meanRadiusKm as number)} ${t('units.km')}` : '–'
     },
     meta: {
       class: {
@@ -106,17 +107,13 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     id: 'volume',
     header: t('attributes.volume'),
-    accessorFn: (row) => {
-      if (row.volumeValue == null || row.volumeExponent == null) return null
-      return row.volumeValue * 10 ** row.volumeExponent
-    },
+    accessorFn: row => row.volumeKm3,
     cell: ({ row }) => {
-      const original = row.original
-      if (original.volumeValue == null || original.volumeExponent == null) return '–'
+      const volumeKm3 = row.original.volumeKm3
+      if (volumeKm3 == null) return '–'
       return h(ScientificNotation, {
-        value: original.volumeValue,
-        exponent: original.volumeExponent,
-        unit: t('units.m3')
+        ...valueToScientific(volumeKm3),
+        unit: t('units.km3')
       })
     },
     meta: {
@@ -128,16 +125,12 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     id: 'mass',
     header: t('attributes.mass'),
-    accessorFn: (row) => {
-      if (row.massValue == null || row.massExponent == null) return null
-      return row.massValue * 10 ** row.massExponent
-    },
+    accessorFn: row => row.massKg,
     cell: ({ row }) => {
-      const original = row.original
-      if (original.massValue == null || original.massExponent == null) return '–'
+      const massKg = row.original.massKg
+      if (massKg == null) return '–'
       return h(ScientificNotation, {
-        value: original.massValue,
-        exponent: original.massExponent,
+        ...valueToScientific(massKg),
         unit: t('units.kg')
       })
     },

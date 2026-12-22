@@ -64,6 +64,13 @@
       "when": 1797068565610,
       "tag": "0008_chubby_captain_cross",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797887083293,
+      "tag": "0009_split_solar_system_and_stars",
+      "breakpoints": true
     }
   ]
 }

@@ -43,17 +43,17 @@ function seededRandom(seed: number, offset: number) {
  * When no ring data is available, gas giants get pseudo-random rings deterministically.
  */
 export function getCelestialBodySvgProps(
-  body: Pick<CelestialBody, 'slug' | 'type' | 'meanRadius'> & {
-    rings?: Pick<PlanetRing, 'innerRadius' | 'outerRadius'>[]
+  body: Pick<CelestialBody, 'slug' | 'type' | 'meanRadiusKm'> & {
+    rings?: Pick<PlanetRing, 'innerRadiusKm' | 'outerRadiusKm'>[]
   }
 ): CelestialBodySvgProps {
-  const { slug, type: bodyType, meanRadius, rings } = body
+  const { slug, type: bodyType, meanRadiusKm, rings } = body
   let type: CelestialBodySvgType = 'terrestrial'
   if (bodyType === 'Star') {
     type = 'star'
-  } else if (bodyType === 'Asteroid' || (bodyType === 'Moon' && meanRadius < IRREGULAR_MOON_MAX_RADIUS)) {
+  } else if (bodyType === 'Asteroid' || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)) {
     type = 'irregular'
-  } else if (bodyType === 'Planet' && meanRadius > GAS_GIANT_MIN_RADIUS_KM) {
+  } else if (bodyType === 'Planet' && meanRadiusKm > GAS_GIANT_MIN_RADIUS_KM) {
     type = 'gas'
   }
 
@@ -65,11 +65,11 @@ export function getCelestialBodySvgProps(
   let ringWidthRatio: number | undefined
 
   if (rings?.length) {
-    const innerKm = Math.min(...rings.map(ring => ring.innerRadius))
-    const outerKm = Math.max(...rings.map(ring => ring.outerRadius))
+    const innerKm = Math.min(...rings.map(ring => ring.innerRadiusKm))
+    const outerKm = Math.max(...rings.map(ring => ring.outerRadiusKm))
     hasRings = true
-    ringOuterRatio = meanRadius > 0 ? outerKm / meanRadius : 3
-    ringWidthRatio = meanRadius > 0 ? Math.max(outerKm - innerKm, 0) / meanRadius : 0.8
+    ringOuterRatio = meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3
+    ringWidthRatio = meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
   } else if (type === 'gas' && seededRandom(seed, 97) < RANDOM_GAS_RING_CHANCE) {
     hasRings = true
     ringOuterRatio = 1.8 + seededRandom(seed, 101) * 6

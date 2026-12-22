@@ -6,10 +6,10 @@ type BodyType = 'Planet' | 'Moon' | 'Star' | 'Asteroid' | 'Comet' | 'Dwarf plane
 function body(
   slug: string,
   type: BodyType,
-  meanRadius: number,
-  rings?: { innerRadius: number, outerRadius: number }[]
+  meanRadiusKm: number,
+  rings?: { innerRadiusKm: number, outerRadiusKm: number }[]
 ) {
-  return rings ? { slug, type, meanRadius, rings } : { slug, type, meanRadius }
+  return rings ? { slug, type, meanRadiusKm, rings } : { slug, type, meanRadiusKm }
 }
 
 describe('getCelestialBodySvgProps', () => {
@@ -64,8 +64,8 @@ describe('getCelestialBodySvgProps', () => {
 
   it('derives ring ratios from the planet_rings min/max radii', () => {
     const props = getCelestialBodySvgProps(body('saturn', 'Planet', 58232, [
-      { innerRadius: 66900, outerRadius: 74510 },
-      { innerRadius: 91975, outerRadius: 480000 }
+      { innerRadiusKm: 66900, outerRadiusKm: 74510 },
+      { innerRadiusKm: 91975, outerRadiusKm: 480000 }
     ]))
 
     expect(props.hasRings).toBe(true)
@@ -96,7 +96,7 @@ describe('getCelestialBodySvgProps', () => {
 
   it('falls back to fixed ring ratios when the ringed body radius is unknown', () => {
     const props = getCelestialBodySvgProps(body('unknown-world', 'Planet', 0, [
-      { innerRadius: 40, outerRadius: 80 }
+      { innerRadiusKm: 40, outerRadiusKm: 80 }
     ]))
 
     expect(props.hasRings).toBe(true)

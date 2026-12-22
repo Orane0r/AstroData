@@ -22,8 +22,8 @@ test('the list endpoint embeds full planet_rings rows in every body', async ({ r
   expect(bySlug.neptune).toHaveLength(6)
   expect(bySlug.saturn![0]).toMatchObject({
     name: 'D ring',
-    innerRadius: 66900,
-    outerRadius: 74510
+    innerRadiusKm: 66900,
+    outerRadiusKm: 74510
   })
   expect(Object.keys(bySlug.saturn![0]!)).toEqual(expect.arrayContaining([
     'bodyId',
@@ -41,8 +41,8 @@ test('the single-body endpoint embeds the same full ring rows', async ({ request
   expect(body.rings).toHaveLength(7)
   expect(body.rings[0]).toMatchObject({
     name: 'D ring',
-    innerRadius: 66900,
-    outerRadius: 74510,
+    innerRadiusKm: 66900,
+    outerRadiusKm: 74510,
     notes: null
   })
   expect(body.rings[0]).toHaveProperty('bodyId')

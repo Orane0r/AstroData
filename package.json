@@ -32,6 +32,7 @@
     "@tresjs/nuxt": "^5.10.0",
     "@types/lodash": "^4.17.24",
     "@vueuse/core": "^14.4.0",
+    "csv-parse": "^7.0.3",
     "drizzle-kit": "^0.31.10",
     "drizzle-orm": "^0.45.2",
     "eventemitter3": "^5.0.4",

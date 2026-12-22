@@ -6,7 +6,7 @@ import { breakpointsTailwind, useBreakpoints, useMounted } from '@vueuse/core'
 import { formatNumber } from '~/utils/format-number'
 import { getBodyTexture } from '~/utils/textures'
 import type { CelestialBodyWithRelations } from '~~/shared/types/api'
-import { kelvinToCelsius, kmToAU, scientificToValue } from '~~/shared/utils/conversion'
+import { kelvinToCelsius, kmToAU, valueToScientific } from '~~/shared/utils/conversion'
 import { scaleToMax } from '~~/shared/utils/maths'
 import { useBodyTypeConfig } from '../../utils/body-config.ts'
 import { BODY_TYPES_WITH_MOONS } from '~~/shared/constants/db.js'
@@ -165,54 +165,53 @@ const characteristics = computed<Characteristic[]>(() => {
       : []),
     {
       label: t('attributes.mean_radius'),
-      value: `${formatNumber(body.value.meanRadius)} ${t('units.km')}`,
+      value: `${formatNumber(body.value.meanRadiusKm)} ${t('units.km')}`,
       icon: 'i-solar-radar-outline'
     },
     {
       label: t('attributes.distance_from_sun'),
-      value: `${formatNumber(body.value.semimajorAxis)} ${t('units.km')} (${formatNumber(kmToAU(body.value.semimajorAxis))} ${t('units.au')})`,
+      value: `${formatNumber(body.value.semimajorAxisKm)} ${t('units.km')} (${formatNumber(kmToAU(body.value.semimajorAxisKm))} ${t('units.au')})`,
       icon: 'i-solar-sun-outline'
     },
     {
       label: t('attributes.average_temperature'),
-      value: `${formatNumber(kelvinToCelsius(body.value.averageTemperature))} ${t('units.C')}`,
+      value: `${formatNumber(kelvinToCelsius(body.value.averageTemperatureK))} ${t('units.C')}`,
       icon: 'i-solar-temperature-outline'
     },
     {
       label: t('attributes.sideral_orbit'),
-      value: `${formatNumber(body.value.sideralOrbit / 365.25, 1)} ${t('units.years')}`,
+      value: `${formatNumber(body.value.sideralOrbitDays / 365.25, 1)} ${t('units.years')}`,
       icon: 'i-solar-round-graph-outline'
     },
     {
       label: t('attributes.sideral_rotation'),
-      value: `${formatNumber(body.value.sideralRotation, 1)} ${t('units.h')}`,
+      value: `${formatNumber(body.value.sideralRotationHours, 1)} ${t('units.h')}`,
       icon: 'i-solar-planet-2-outline'
     },
     {
       label: t('attributes.inclination'),
-      value: `${formatNumber(body.value.axialTilt, 0)} ${t('units.°')}`,
+      value: `${formatNumber(body.value.axialTiltDeg, 0)} ${t('units.°')}`,
       icon: 'i-solar-ruler-angular-outline'
     },
     {
       label: t('attributes.mass'),
       icon: 'i-solar-dumbbell-large-minimalistic-outline',
       value: '—',
-      scientific: body.value.massValue && body.value.massExponent
+      scientific: body.value.massKg
         ? {
-            value: body.value.massValue,
-            exponent: body.value.massExponent,
+            ...valueToScientific(body.value.massKg),
             unit: t('units.kg')
           }
         : undefined
     },
     {
       label: t('attributes.density'),
-      value: `${formatNumber(body.value.density)} ${t('units.g/cm3')}`,
+      value: `${formatNumber(body.value.densityGCm3)} ${t('units.g/cm3')}`,
       icon: 'i-solar-box-minimalistic-outline'
     },
     {
       label: t('attributes.gravity'),
-      value: `${formatNumber(body.value.gravity)} ${t('units.m/s²')}`,
+      value: `${formatNumber(body.value.gravityMS2)} ${t('units.m/s²')}`,
       icon: 'i-solar-speedometer-max-outline'
     }
   ]
@@ -241,14 +240,14 @@ const radarChartData = computed<RadarDatum[]>(() => {
   const metrics: { label: string, body: number, average: number | null, decades?: number }[] = [
     {
       label: t('attributes.mass'),
-      body: b.massValue && b.massExponent ? scientificToValue({ value: b.massValue, exponent: b.massExponent }) : 0,
-      average: avg.mass && scientificToValue(avg.mass),
+      body: b.massKg ?? 0,
+      average: avg.massKg ?? 0,
       decades: 6
     },
-    { label: t('attributes.radius'), body: b.meanRadius, average: avg.meanRadius, decades: 3 },
-    { label: t('attributes.gravity'), body: b.gravity, average: avg.gravity },
+    { label: t('attributes.radius'), body: b.meanRadiusKm, average: avg.meanRadiusKm, decades: 3 },
+    { label: t('attributes.gravity'), body: b.gravityMS2, average: avg.gravityMS2 },
     // Kelvin, not Celsius: a ratio needs a zero that means "nothing"
-    { label: t('attributes.abbreviated.temperature'), body: b.averageTemperature, average: avg.averageTemperature },
+    { label: t('attributes.abbreviated.temperature'), body: b.averageTemperatureK, average: avg.averageTemperatureK },
     { label: t('attributes.moons'), body: moons.value?.length ?? 0, average: avg.moons, decades: 2 }
   ]
 
@@ -292,10 +291,10 @@ const celestialBodySvg = computed(() => getCelestialBodySvgProps(body.value!))
               v-if="is3DViewOpen"
               :slug="body.slug"
               :type="body.type"
-              :mean-radius="body.meanRadius"
+              :mean-radius="body.meanRadiusKm"
               :rings="body.rings ?? []"
-              :rotation-period="body.sideralRotation"
-              :axial-tilt="body.axialTilt"
+              :rotation-period="body.sideralRotationHours"
+              :axial-tilt="body.axialTiltDeg"
             />
             <NuxtImg
               v-else

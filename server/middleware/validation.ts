@@ -1,4 +1,4 @@
-import { celestialBodies } from 'hub:db:schema'
+import { catalogObjects, solarSystemBodies } from 'hub:db:schema'
 import { eq } from 'drizzle-orm'
 import { isSlug } from '~~/shared/utils/string'
 import z from 'zod'
@@ -43,9 +43,10 @@ export default defineEventHandler(async (event) => {
 
   const { slug } = parsed.data
   const [body] = await db
-    .select()
-    .from(celestialBodies)
-    .where(eq(celestialBodies.slug, slug))
+    .select({ id: catalogObjects.id })
+    .from(solarSystemBodies)
+    .innerJoin(catalogObjects, eq(solarSystemBodies.objectId, catalogObjects.id))
+    .where(eq(catalogObjects.slug, slug))
     .limit(1)
 
   if (!body) {

@@ -73,6 +73,7 @@
   "units": {
     "km": "km",
     "kg": "kg",
+    "km3": "km³",
     "g/cm3": "g/cm³",
     "m/s²": "m/s²",
     "C": "°C",

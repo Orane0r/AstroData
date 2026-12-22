@@ -1,0 +1,146 @@
+import type { NewCatalogObject, NewStar } from '~~/shared/types/db'
+import { estimateStarMassSolar, estimateStarRadiusSolar, estimateStarTemperatureK } from '~~/shared/utils/astronomy'
+import { reserveUniqueSlug, slugify } from '~~/shared/utils/string'
+
+import { Readable } from 'node:stream'
+import { parse } from 'csv-parse'
+
+export type MappedStar = {
+  object: NewCatalogObject
+  star: Omit<NewStar, 'objectId'>
+}
+
+export function countStarsCsvRows(csv: string): number {
+  return Math.max(csv.split(/\r?\n/).filter(line => line.trim() !== '').length - 1, 0)
+}
+
+function parseOptionalNumber(value: string): number | null {
+  if (value.trim() === '') {
+    return null
+  }
+
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function parseRequiredNumber(value: string): number {
+  const parsed = parseOptionalNumber(value)
+
+  if (parsed == null) {
+    throw new Error(`Invalid numeric value "${value}" in stars.csv`)
+  }
+
+  return parsed
+}
+
+function parseOptionalInt(value: string): number | null {
+  const parsed = parseOptionalNumber(value)
+  return parsed == null ? null : Math.trunc(parsed)
+}
+
+function parseOptionalText(value: string): string | null {
+  return value.trim() === '' ? null : value.trim()
+}
+
+/**
+ * Streams `stars.csv` rows as database rows. Slugs are generated on the fly
+ * and reserved against `usedSlugs` to avoid collisions with existing bodies.
+ */
+function* splitCsvIntoChunks(csv: string, chunkSize = 64 * 1024): Generator<string> {
+  for (let index = 0; index < csv.length; index += chunkSize) {
+    yield csv.slice(index, index + chunkSize)
+  }
+}
+
+export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): AsyncGenerator<MappedStar> {
+  const parser = Readable.from(splitCsvIntoChunks(csv)).pipe(parse({
+    columns: true,
+    skip_empty_lines: true,
+    bom: true
+  }))
+
+  for await (const rawRecord of parser) {
+    const record = rawRecord as Record<string, string>
+    const column = (name: string): string => record[name] ?? ''
+
+    const hygId = parseOptionalInt(column('id'))
+    if (hygId == null) {
+      continue
+    }
+
+    const isSun = hygId === 0
+    const proper = parseOptionalText(column('proper'))
+    const hip = parseOptionalInt(column('hip'))
+    const hd = parseOptionalInt(column('hd'))
+    const hr = parseOptionalInt(column('hr'))
+    const gliese = parseOptionalText(column('gl'))
+
+    const name = isSun
+      ? 'Sun'
+      : proper
+        ?? (hip != null ? `HIP ${hip}` : null)
+        ?? (hd != null ? `HD ${hd}` : null)
+        ?? (hr != null ? `HR ${hr}` : null)
+        ?? (gliese != null ? `Gliese ${gliese}` : `HYG ${hygId}`)
+
+    const baseSlug = isSun
+      ? 'sun'
+      : proper
+        ? slugify(proper)
+        : hip != null
+          ? `hip-${hip}`
+          : hd != null
+            ? `hd-${hd}`
+            : hr != null
+              ? `hr-${hr}`
+              : gliese
+                ? slugify(`gliese-${gliese}`)
+                : `hyg-${hygId}`
+
+    const slug = reserveUniqueSlug(baseSlug, usedSlugs, {
+      suffix: 'star',
+      fallback: 'star'
+    })
+    const spectralType = parseOptionalText(column('spect'))
+    const colorIndexBv = parseOptionalNumber(column('ci'))
+    const luminositySolar = parseRequiredNumber(column('lum'))
+    const temperatureK = estimateStarTemperatureK(colorIndexBv, spectralType)
+    const rawDistance = parseOptionalNumber(column('dist'))
+
+    yield {
+      object: {
+        slug,
+        name,
+        type: 'Star'
+      },
+      star: {
+        inSolarSystem: isSun,
+        hygId,
+        hip,
+        hd,
+        hr,
+        gliese,
+        bayer: parseOptionalText(column('bayer')),
+        flamsteed: parseOptionalInt(column('flam')),
+        constellation: parseOptionalText(column('con')),
+        raDeg: parseRequiredNumber(column('ra')),
+        decDeg: parseRequiredNumber(column('dec')),
+        distancePc: rawDistance != null && rawDistance < 100000 ? rawDistance : null,
+        pmRaMasYr: parseOptionalNumber(column('pmra')),
+        pmDecMasYr: parseOptionalNumber(column('pmdec')),
+        radialVelocityKmS: parseOptionalNumber(column('rv')),
+        apparentMag: parseRequiredNumber(column('mag')),
+        absoluteMag: parseRequiredNumber(column('absmag')),
+        luminositySolar,
+        spectralType,
+        colorIndexBv,
+        temperatureK,
+        radiusSolar: estimateStarRadiusSolar(luminositySolar, temperatureK),
+        massSolar: estimateStarMassSolar(luminositySolar, spectralType),
+        variableDesignation: parseOptionalText(column('var')),
+        varMinMag: parseOptionalNumber(column('var_min')),
+        varMaxMag: parseOptionalNumber(column('var_max'))
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { BodyType, type SolarSystemBodyData } from '../types/solar-system'
-import type { CelestialBodyType, NewCelestialBody } from '~~/shared/types/db'
-import { removeNumberPrefix, slugify } from '~~/shared/utils/string'
+import type { CelestialBodyType, NewCatalogObject, NewSolarSystemBody } from '~~/shared/types/db'
+import { removeNumberPrefix, reserveUniqueSlug, slugify } from '~~/shared/utils/string'
+import { scientificToValue } from '~~/shared/utils/conversion'
 import { fetchWikipediaImageUrl } from '../services/wikipedia'
 
 const BODY_TYPE_MAP: Record<BodyType, CelestialBodyType> = {
@@ -20,7 +21,12 @@ const BODY_TYPE_MAP: Record<BodyType, CelestialBodyType> = {
  * @param slug Public slug, see {@link buildSlugMap}.
  * @returns Cleaned and mapped data.
  */
-export async function mapSolarSystemBodiesApiToDb(body: SolarSystemBodyData, parentId: number | null, wikiUrl: string | null, slug: string): Promise<NewCelestialBody> {
+export async function mapSolarSystemBodiesApiToDb(
+  body: SolarSystemBodyData,
+  parentId: number | null,
+  wikiUrl: string | null,
+  slug: string
+): Promise<{ object: NewCatalogObject, body: NewSolarSystemBody }> {
   const safeNumber = (value: unknown, defaultValue: number = 0): number => {
     const num = Number(value)
     return Number.isNaN(num) ? defaultValue : num
@@ -32,25 +38,31 @@ export async function mapSolarSystemBodiesApiToDb(body: SolarSystemBodyData, par
   }
 
   return {
-    parentId: parentId,
-    name: removeNumberPrefix(body.englishName || '') || removeNumberPrefix(body.name || '') || body.id,
-    slug: slug,
-    type: BODY_TYPE_MAP[body.bodyType],
-    meanRadius: safeNumber(body.meanRadius),
-    massValue: body.mass?.massValue ?? null,
-    massExponent: body.mass?.massExponent ?? null,
-    volumeValue: body.vol?.volValue ?? null,
-    volumeExponent: body.vol?.volExponent ?? null,
-    density: safeNumber(body.density),
-    gravity: safeNumber(body.gravity),
-    averageTemperature: safeNumber(body.avgTemp),
-    sideralOrbit: safeNumber(body.sideralOrbit),
-    sideralRotation: safeNumber(body.sideralRotation),
-    axialTilt: safeNumber(body.axialTilt),
-    semimajorAxis: safeNumber(body.semimajorAxis),
-    alternativeName: body.alternativeName || null,
-    imageUrl: imageUrl,
-    wikipedia: wikiUrl
+    object: {
+      parentId,
+      name: removeNumberPrefix(body.englishName || '') || removeNumberPrefix(body.name || '') || body.id,
+      slug,
+      type: BODY_TYPE_MAP[body.bodyType],
+      imageUrl,
+      wikipedia: wikiUrl
+    },
+    body: {
+      meanRadiusKm: safeNumber(body.meanRadius),
+      massKg: body.mass
+        ? scientificToValue({ value: body.mass.massValue, exponent: body.mass.massExponent })
+        : null,
+      volumeKm3: body.vol
+        ? scientificToValue({ value: body.vol.volValue, exponent: body.vol.volExponent })
+        : null,
+      densityGCm3: safeNumber(body.density),
+      gravityMS2: safeNumber(body.gravity),
+      averageTemperatureK: safeNumber(body.avgTemp),
+      sideralOrbitDays: safeNumber(body.sideralOrbit),
+      sideralRotationHours: safeNumber(body.sideralRotation),
+      axialTiltDeg: safeNumber(body.axialTilt),
+      semimajorAxisKm: safeNumber(body.semimajorAxis),
+      alternativeName: body.alternativeName || null
+    }
   }
 }
 
@@ -78,13 +90,10 @@ export function buildSlugMap(bodies: SolarSystemBodyData[]): Map<string, string>
   const slugs = new Map<string, string>()
 
   for (const { id, type, base } of candidates) {
-    let slug = (occurrences.get(base) ?? 0) > 1 ? `${base}-${type}` : base
-    let suffix = 2
-    while (used.has(slug)) {
-      slug = `${base}-${type}-${suffix}`
-      suffix += 1
-    }
-    used.add(slug)
+    const slug = reserveUniqueSlug(base, used, {
+      suffix: type,
+      forceSuffix: (occurrences.get(base) ?? 0) > 1
+    })
     slugs.set(id, slug)
   }
 

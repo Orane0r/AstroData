@@ -3,11 +3,11 @@ import { ringGeometryRadii } from '../../shared/utils/rings'
 import { mapPlanetRingDataToDb } from '../../server/mappers/planet-ring-to-db'
 
 const SATURN = [
-  { name: 'D ring', innerRadius: 66900, outerRadius: 74510 },
-  { name: 'C ring', innerRadius: 74658, outerRadius: 91975 },
-  { name: 'B ring', innerRadius: 91975, outerRadius: 117507 },
-  { name: 'A ring', innerRadius: 122340, outerRadius: 136780 },
-  { name: 'F ring', innerRadius: 139826, outerRadius: 139826 }
+  { name: 'D ring', innerRadiusKm: 66900, outerRadiusKm: 74510 },
+  { name: 'C ring', innerRadiusKm: 74658, outerRadiusKm: 91975 },
+  { name: 'B ring', innerRadiusKm: 91975, outerRadiusKm: 117507 },
+  { name: 'A ring', innerRadiusKm: 122340, outerRadiusKm: 136780 },
+  { name: 'F ring', innerRadiusKm: 139826, outerRadiusKm: 139826 }
 ]
 
 const COVERS = ['D ring', 'C ring', 'B ring', 'A ring', 'F ring']
@@ -22,7 +22,7 @@ describe('ringGeometryRadii', () => {
 
   it('ignores rings the texture does not cover', () => {
     const radii = ringGeometryRadii(
-      [...SATURN, { name: 'E ring', innerRadius: 180000, outerRadius: 480000 }],
+      [...SATURN, { name: 'E ring', innerRadiusKm: 180000, outerRadiusKm: 480000 }],
       COVERS,
       58232
     )
@@ -36,7 +36,7 @@ describe('ringGeometryRadii', () => {
   })
 
   it('returns null when the covered rings have no width', () => {
-    const single = [{ name: 'F ring', innerRadius: 139826, outerRadius: 139826 }]
+    const single = [{ name: 'F ring', innerRadiusKm: 139826, outerRadiusKm: 139826 }]
 
     expect(ringGeometryRadii(single, ['F ring'], 58232)).toBeNull()
   })
@@ -60,8 +60,8 @@ describe('mapPlanetRingDataToDb', () => {
     expect(row).toMatchObject({
       bodyId: 42,
       name: 'D ring',
-      innerRadius: 66900,
-      outerRadius: 74510
+      innerRadiusKm: 66900,
+      outerRadiusKm: 74510
     })
   })
 })

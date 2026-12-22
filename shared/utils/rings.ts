@@ -7,10 +7,10 @@ export type RingRadii = {
 
 /**
  * Radii in body radii (the viewer's unit) for the rings covered by a texture.
- * The 3D model scales every body to a sphere of radius 1, whose real radius is `meanRadius`.
+ * The 3D model scales every body to a sphere of radius 1, whose real radius is `meanRadiusKm`.
  */
 export function ringGeometryRadii(
-  rings: Pick<PlanetRing, 'name' | 'innerRadius' | 'outerRadius'>[],
+  rings: Pick<PlanetRing, 'name' | 'innerRadiusKm' | 'outerRadiusKm'>[],
   covers: string[],
   bodyRadiusKm: number
 ): RingRadii | null {
@@ -23,8 +23,8 @@ export function ringGeometryRadii(
     return null
   }
 
-  const innerKm = Math.min(...selected.map(ring => ring.innerRadius))
-  const outerKm = Math.max(...selected.map(ring => ring.outerRadius))
+  const innerKm = Math.min(...selected.map(ring => ring.innerRadiusKm))
+  const outerKm = Math.max(...selected.map(ring => ring.outerRadiusKm))
 
   if (outerKm <= innerKm) {
     return null
