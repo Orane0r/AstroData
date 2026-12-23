@@ -44,12 +44,8 @@ export const solarSystemBodies = sqliteTable('solar_system_bodies', {
 export const stars = sqliteTable('stars', {
   objectId: int().primaryKey().references(() => catalogObjects.id, { onDelete: 'cascade' }),
   /**
-   * True for the Sun (HYG id 0), which is both the solar system's central star
-   * and an entry in the HYG star catalog.
-   */
-  inSolarSystem: int({ mode: 'boolean' }).notNull().default(false),
-  /**
    * Primary key from `stars.csv` (HYG database), kept to trace/re-import it.
+   * `0` is the Sun, which is also in `solar_system_bodies`.
    */
   hygId: int().notNull().unique(),
   hip: int(),

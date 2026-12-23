@@ -97,10 +97,13 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
                 ? slugify(`gliese-${gliese}`)
                 : `hyg-${hygId}`
 
-    const slug = reserveUniqueSlug(baseSlug, usedSlugs, {
-      suffix: 'star',
-      fallback: 'star'
-    })
+    // Force the 'sun' slug because it's inserted in both solar_system_bodies and stars tables
+    const slug = isSun
+      ? 'sun'
+      : reserveUniqueSlug(baseSlug, usedSlugs, {
+          suffix: 'star',
+          fallback: 'star'
+        })
     const spectralType = parseOptionalText(column('spect'))
     const colorIndexBv = parseOptionalNumber(column('ci'))
     const luminositySolar = parseRequiredNumber(column('lum'))
@@ -114,7 +117,6 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
         type: 'Star'
       },
       star: {
-        inSolarSystem: isSun,
         hygId,
         hip,
         hd,

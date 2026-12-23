@@ -71,6 +71,13 @@
       "when": 1797887083293,
       "tag": "0009_split_solar_system_and_stars",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798021206974,
+      "tag": "0010_late_frightful_four",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE `stars` DROP COLUMN `inSolarSystem`;

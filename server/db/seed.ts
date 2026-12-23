@@ -1,7 +1,6 @@
 import type { SolarSystem, SolarSystemBodyData } from '../types/solar-system'
 import type { PlanetRingData } from '../types/planet-ring'
 import type { NewCatalogObject, NewStar } from '~~/shared/types/db'
-import { BodyType } from '../types/solar-system'
 import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/solar-system-to-db'
 import { mapPlanetRingDataToDb } from '../mappers/planet-ring-to-db'
 import { countStarsCsvRows, mapStarsCsvToDb, type MappedStar } from '../mappers/star-to-db'
@@ -19,7 +18,7 @@ import planetRingsData from '../data/planet_rings.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 5
+export const SEED_DATA_VERSION = 6
 
 const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
 const STAR_INSERT_BATCH_SIZE = 500
@@ -53,9 +52,10 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
   const solarSystem = solarSystemData as SolarSystem
   const wikiUrls = wikipediaData as WikipediaLink[]
   /**
-   * The Sun lives in `stars` (HYG id 0) with `inSolarSystem = true`.
+   * The Sun is seeded as a solar system body from `solar_system.json` and as
+   * HYG star 0 in `stars`, both linked to the same `catalog_objects` row.
    */
-  const solarBodies = solarSystem.bodies.filter(body => body.bodyType !== BodyType.Star)
+  const solarBodies = solarSystem.bodies
   const slugByApiId = buildSlugMap(solarBodies)
   const bodiesWithoutParent = solarBodies.filter(body => body.aroundPlanet == null)
   const bodiesWithParent = solarBodies.filter(body => body.aroundPlanet != null)
@@ -105,6 +105,10 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
       .from(schema.solarSystemBodies)
       .innerJoin(schema.catalogObjects, eq(schema.solarSystemBodies.objectId, schema.catalogObjects.id))
 
+    const solarObjectIdBySlug = new Map(
+      insertedBodies.map(({ id, slug }) => [slug, id])
+    )
+
     const rings = insertedBodies.flatMap(({ id, slug }) =>
       (RINGS_BY_SLUG[slug] ?? []).map(ring => mapPlanetRingDataToDb(ring, id))
     )
@@ -138,6 +142,18 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
     }
 
     for await (const star of mapStarsCsvToDb(starsCsv, usedSlugs)) {
+      // HYG id 0 is the Sun, already inserted as a solar system body.
+      if (star.star.hygId === 0) {
+        const objectId = solarObjectIdBySlug.get(star.object.slug)
+        if (objectId == null) {
+          throw new Error(`Solar system star "${star.object.slug}" must exist in solar_system_bodies`)
+        }
+
+        await tx.insert(schema.stars).values({ ...star.star, objectId })
+        advance()
+        continue
+      }
+
       starBatch.push(star)
 
       if (starBatch.length >= STAR_INSERT_BATCH_SIZE) {
