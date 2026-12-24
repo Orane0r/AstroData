@@ -14,8 +14,9 @@ export type CelestialBodySvgProps = {
 }
 
 /**
- * Small moons are irregular in the dataset (all known irregular ones are below 300 km,
- * and radii equal to 0 are unknown tiny moons).
+ * Small moons are irregular in the dataset (all known irregular ones are below
+ * 300 km). Comets and asteroids are irregular regardless of size, and a missing
+ * radius (0 km) is treated as an unknown small body.
  */
 const IRREGULAR_MOON_MAX_RADIUS = 300
 const GAS_GIANT_MIN_RADIUS_KM = 10_000
@@ -51,7 +52,12 @@ export function getCelestialBodySvgProps(
   let type: CelestialBodySvgType = 'terrestrial'
   if (bodyType === 'Star') {
     type = 'star'
-  } else if (bodyType === 'Asteroid' || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)) {
+  } else if (
+    meanRadiusKm <= 0
+    || bodyType === 'Asteroid'
+    || bodyType === 'Comet'
+    || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)
+  ) {
     type = 'irregular'
   } else if (bodyType === 'Planet' && meanRadiusKm > GAS_GIANT_MIN_RADIUS_KM) {
     type = 'gas'

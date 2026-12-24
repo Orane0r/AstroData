@@ -1,9 +1,9 @@
-import { count, eq, inArray } from 'drizzle-orm'
+import { count, inArray } from 'drizzle-orm'
 
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
 import type { CelestialBodyType } from '~~/shared/types/db'
 import type { H3Event } from 'h3'
-import { catalogObjects, solarSystemBodies } from '~~/server/db/schema'
+import { catalogObjects } from '~~/server/db/schema'
 import { db } from 'hub:db'
 import { transformIntoArray } from '~~/server/utils/transform'
 import { z } from 'zod'
@@ -24,8 +24,7 @@ export default defineEventHandler(
         type: catalogObjects.type,
         count: count()
       })
-      .from(solarSystemBodies)
-      .innerJoin(catalogObjects, eq(solarSystemBodies.objectId, catalogObjects.id))
+      .from(catalogObjects)
       .groupBy(catalogObjects.type)
 
     const results = types?.length

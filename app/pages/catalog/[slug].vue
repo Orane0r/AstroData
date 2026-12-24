@@ -5,10 +5,10 @@ import { breakpointsTailwind, useBreakpoints, useMounted } from '@vueuse/core'
 
 import { formatNumber } from '~/utils/format-number'
 import { getBodyTexture } from '~/utils/textures'
-import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+import type { CelestialBodyDetail } from '~~/shared/types/api'
 import { kelvinToCelsius, kmToAU, valueToScientific } from '~~/shared/utils/conversion'
 import { scaleToMax } from '~~/shared/utils/maths'
-import { useBodyTypeConfig } from '../../utils/body-config.ts'
+import { useBodyTypeConfig } from '../../utils/front-config'
 import { BODY_TYPES_WITH_MOONS } from '~~/shared/constants/db.js'
 
 type RadarDatum = {
@@ -24,7 +24,13 @@ const BODY_TYPE_CONFIG = useBodyTypeConfig()
 
 const is3DViewOpen = ref(false)
 
-const { data: body, error: bodyError } = await useFetch<CelestialBodyWithRelations>(`/api/celestial-bodies/${route.params.slug}`)
+const { data: body, error: bodyError } = await useFetch<CelestialBodyDetail>(`/api/celestial-bodies/${route.params.slug}`)
+
+const isStarBody = computed(() => body.value != null && 'star' in body.value)
+const solarBody = computed(() => {
+  const current = body.value
+  return current && !('star' in current) ? current : null
+})
 
 // Unknown slug (including legacy numeric URLs): show a 404 page instead of a broken sheet.
 if (bodyError.value) {
@@ -153,6 +159,65 @@ const characteristics = computed<Characteristic[]>(() => {
     return []
   }
 
+  if ('star' in body.value) {
+    const { star } = body.value
+    return [
+      {
+        label: t('attributes.radius'),
+        value: star.radiusSolar != null
+          ? `${formatNumber(star.radiusSolar)} ${t('units.solarRadius')}`
+          : '—',
+        icon: 'i-lucide-circle-dot'
+      },
+      {
+        label: t('attributes.mass'),
+        value: star.massSolar != null
+          ? `${formatNumber(star.massSolar)} ${t('units.solarMass')}`
+          : '—',
+        icon: 'i-lucide-scale'
+      },
+      {
+        label: t('attributes.average_temperature'),
+        value: star.temperatureK != null
+          ? `${formatNumber(star.temperatureK)} ${t('units.kelvin')}`
+          : '—',
+        icon: 'i-lucide-thermometer'
+      },
+      {
+        label: t('attributes.luminosity'),
+        value: `${formatNumber(star.luminositySolar)} ${t('units.solarLuminosity')}`,
+        icon: 'i-lucide-sparkles'
+      },
+      {
+        label: t('attributes.distance'),
+        value: star.distancePc != null
+          ? `${formatNumber(star.distancePc)} ${t('units.parsec')}`
+          : '—',
+        icon: 'i-lucide-map-pin'
+      },
+      {
+        label: t('attributes.spectral_type'),
+        value: star.spectralType ?? '—',
+        icon: 'i-lucide-star'
+      },
+      {
+        label: t('attributes.apparent_magnitude'),
+        value: formatNumber(star.apparentMag),
+        icon: 'i-lucide-eye'
+      },
+      {
+        label: t('attributes.absolute_magnitude'),
+        value: formatNumber(star.absoluteMag),
+        icon: 'i-lucide-eye'
+      },
+      {
+        label: t('attributes.constellation'),
+        value: star.constellation ?? '—',
+        icon: 'i-lucide-orbit'
+      }
+    ]
+  }
+
   return [
     ...(BODY_TYPES_WITH_MOONS.has(body.value.type)
       ? [
@@ -231,7 +296,7 @@ const items = ref<BreadcrumbItem[]>([
 // Each metric is scaled on its own: the larger of (body, average) = 100.
 // `decades` = log scale for metrics spanning several orders of magnitude.
 const radarChartData = computed<RadarDatum[]>(() => {
-  if (!body.value || !averages.value) {
+  if (!body.value || !averages.value || 'star' in body.value) {
     return []
   }
 
@@ -257,12 +322,27 @@ const radarChartData = computed<RadarDatum[]>(() => {
   })
 })
 
-const categories: Record<string, BulletLegendItemInterface> = {
-  body: { name: body.value?.name ?? '' },
-  average: { name: t('radar.average', { type: BODY_TYPE_CONFIG[body.value!.type].pluralLabel.toLocaleLowerCase() }) }
-}
+const categories = computed<Record<string, BulletLegendItemInterface>>((): Record<string, BulletLegendItemInterface> => {
+  const current = body.value
+  if (!current) {
+    return {}
+  }
 
-const celestialBodySvg = computed(() => getCelestialBodySvgProps(body.value!))
+  return {
+    body: { name: current.name },
+    average: { name: t('radar.average', { type: BODY_TYPE_CONFIG[current.type].pluralLabel.toLocaleLowerCase() }) }
+  }
+})
+
+const celestialBodySvg = computed(() => {
+  const current = body.value!
+
+  if ('star' in current) {
+    return getCelestialBodySvgProps({ slug: current.slug, type: current.type, meanRadiusKm: 0 })
+  }
+
+  return getCelestialBodySvgProps(current)
+})
 </script>
 
 <template>
@@ -288,13 +368,13 @@ const celestialBodySvg = computed(() => getCelestialBodySvgProps(body.value!))
               />
             </div>
             <LazyViewerCelestialBody
-              v-if="is3DViewOpen"
-              :slug="body.slug"
-              :type="body.type"
-              :mean-radius="body.meanRadiusKm"
-              :rings="body.rings ?? []"
-              :rotation-period="body.sideralRotationHours"
-              :axial-tilt="body.axialTiltDeg"
+              v-if="is3DViewOpen && solarBody"
+              :slug="solarBody.slug"
+              :type="solarBody.type"
+              :mean-radius="solarBody.meanRadiusKm"
+              :rings="solarBody.rings ?? []"
+              :rotation-period="solarBody.sideralRotationHours"
+              :axial-tilt="solarBody.axialTiltDeg"
             />
             <NuxtImg
               v-else
@@ -367,7 +447,9 @@ const celestialBodySvg = computed(() => getCelestialBodySvgProps(body.value!))
             </div>
           </div>
         </UCard>
+        <!-- TODO adapter les caractéristiques et le radar en fonction du type étoile (adapter aussi les branches du radar pour les autres sous types du système solaire) -->
         <UCard
+          v-if="!isStarBody"
           class="flex flex-1 flex-col"
           :title="$t('body_sheet.profile')"
           :ui="{ body: 'flex flex-1 flex-col p-0 sm:p-0' }"

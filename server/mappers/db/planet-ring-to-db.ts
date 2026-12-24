@@ -1,4 +1,4 @@
-import type { PlanetRingData } from '../types/planet-ring'
+import type { PlanetRingData } from '../../types/planet-ring'
 import type { NewPlanetRing } from '~~/shared/types/db'
 
 /**

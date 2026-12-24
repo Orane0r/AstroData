@@ -3,7 +3,7 @@
  * Apply migrations : npx nuxt db migrate
  */
 
-import { int, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, int, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
@@ -24,7 +24,9 @@ export const catalogObjects = sqliteTable('catalog_objects', {
   }).notNull(),
   imageUrl: text(),
   wikipedia: text()
-})
+}, table => [
+  index('catalog_objects_parent_id_idx').on(table.parentId)
+])
 
 export const solarSystemBodies = sqliteTable('solar_system_bodies', {
   objectId: int().primaryKey().references(() => catalogObjects.id, { onDelete: 'cascade' }),

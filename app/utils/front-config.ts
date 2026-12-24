@@ -1,6 +1,7 @@
 import { CELESTIAL_BODY_TYPE_ORDER } from '~~/shared/constants/db'
 import type { CelestialBodyType } from '~~/shared/types/db'
 import type { Color } from '~/types/color'
+import { Unit } from '~~/shared/types/unit'
 
 /**
  * Config for displaying bodies on screen.
@@ -62,5 +63,21 @@ export function useBodyTypeConfig(): BodyTypeConfig {
       icon: 'i-solar-star-outline',
       order: CELESTIAL_BODY_TYPE_ORDER.Star
     }
+  }
+}
+
+/**
+ * Translated unit labels.
+ * Must be called in a `setup` function (uses `useI18n`).
+ */
+export function useUnitConfig(): Record<Unit, string> {
+  const { t } = useI18n()
+
+  return {
+    [Unit.Kilogram]: t('units.kg'),
+    [Unit.SolarMass]: t('units.solarMass'),
+    [Unit.Kilometer]: t('units.km'),
+    [Unit.SolarRadius]: t('units.solarRadius'),
+    [Unit.CubicKilometer]: t('units.km3')
   }
 }

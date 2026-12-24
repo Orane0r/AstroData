@@ -5,6 +5,8 @@ import { reserveUniqueSlug, slugify } from '~~/shared/utils/string'
 import { Readable } from 'node:stream'
 import { parse } from 'csv-parse'
 
+// TODO relire
+
 export type MappedStar = {
   object: NewCatalogObject
   star: Omit<NewStar, 'objectId'>

@@ -1,8 +1,8 @@
-import { BodyType, type SolarSystemBodyData } from '../types/solar-system'
+import { BodyType, type SolarSystemBodyData } from '../../types/solar-system'
 import type { CelestialBodyType, NewCatalogObject, NewSolarSystemBody } from '~~/shared/types/db'
 import { removeNumberPrefix, reserveUniqueSlug, slugify } from '~~/shared/utils/string'
 import { scientificToValue } from '~~/shared/utils/conversion'
-import { fetchWikipediaImageUrl } from '../services/wikipedia'
+import { fetchWikipediaImageUrl } from '../../services/wikipedia'
 
 const BODY_TYPE_MAP: Record<BodyType, CelestialBodyType> = {
   [BodyType.Planet]: 'Planet',

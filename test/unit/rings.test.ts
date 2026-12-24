@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ringGeometryRadii } from '../../shared/utils/rings'
-import { mapPlanetRingDataToDb } from '../../server/mappers/planet-ring-to-db'
+import { mapPlanetRingDataToDb } from '../../server/mappers/db/planet-ring-to-db'
 
 const SATURN = [
   { name: 'D ring', innerRadiusKm: 66900, outerRadiusKm: 74510 },

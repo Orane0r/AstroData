@@ -39,11 +39,19 @@ describe('getCelestialBodySvgProps', () => {
     })
   })
 
-  it('treats asteroids and moons under 300 km as irregular, regular moons as terrestrial', () => {
+  it('treats asteroids, comets and small moons as irregular, regular moons as terrestrial', () => {
     expect(getCelestialBodySvgProps(body('toutatis', 'Asteroid', 0)).type).toBe('irregular')
+    expect(getCelestialBodySvgProps(body('halley', 'Comet', 15)).type).toBe('irregular')
     expect(getCelestialBodySvgProps(body('phobos', 'Moon', 11.1)).type).toBe('irregular')
     expect(getCelestialBodySvgProps(body('mimas', 'Moon', 300)).type).toBe('terrestrial')
     expect(getCelestialBodySvgProps(body('moon', 'Moon', 1737)).type).toBe('terrestrial')
+  })
+
+  it('treats any non-star body with a missing size as irregular', () => {
+    expect(getCelestialBodySvgProps(body('neowise', 'Comet', 0)).type).toBe('irregular')
+    expect(getCelestialBodySvgProps(body('haumea', 'Dwarf planet', 0)).type).toBe('irregular')
+    expect(getCelestialBodySvgProps(body('unknown-world', 'Planet', 0)).type).toBe('irregular')
+    expect(getCelestialBodySvgProps(body('sun', 'Star', 0)).type).toBe('star')
   })
 
   it('treats unknown large planets as gas giants for future exoplanets', () => {

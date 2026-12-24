@@ -22,18 +22,22 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 - `app/components/viewer/` — the 3D viewer. Default Nuxt path prefixing applies, so the components are `ViewerBodySphere`, `ViewerBodyLights` and `ViewerCelestialBody` (used as `<LazyViewerCelestialBody>`). The folder prefix must start with a letter: a folder named `3d` produces digit-leading tags that Vue parses as native elements.
 - `app/stores/` — Pinia state that must outlive a page (currently `catalog.ts` for the filters). Pages never call a store directly: they go through its facade composable (e.g. `useCatalogFilters`) so the storage can change without touching pages.
 - `server/` — Nitro: `api/`, `db/` (Drizzle schema, seed, migrations), `services/` (NASA + Wikipedia HTTP), `mappers/`, `middleware/`, `tasks/`, `utils/`.
+- `server/mappers/` — one folder per direction/source:
+  - `db/` (`*-to-db.ts`) converts datasets (JSON/CSV) into insertable Drizzle rows, or the reverse.
+  - `api/` (`*-to-api.ts`) converts our DB rows into response/front-facing types.
+  - `external/` (`*-to-api.ts`) converts payloads from external APIs (e.g. NASA) into our response/front-facing types.
 - `shared/` — used by both sides via `~~/shared/...`; `shared/utils/*` is auto-imported in both app and server.
 - `i18n/locales/{en,fr}.json` — default locale is `fr`; add every new key to both files.
 
 ## Slug contract
 
 - `celestial_bodies.slug` is the only public identifier; `id` is internal and changes on every re-seed. Routes, API params and links all use `[slug]`, and a legacy numeric URL must stay a 404 (no redirects) — `tests/catalog.spec.ts` asserts `/catalog/42` is a 404.
-- Slugs are built at seed time by `buildSlugMap` (`server/mappers/solar-system-to-db.ts`): slugified English name, dataset `id` as fallback, `-${type}` suffix only on collision (`metis-moon` vs `metis-asteroid`).
+- Slugs are built at seed time by `buildSlugMap` (`server/mappers/db/solar-system-to-db.ts`): slugified English name, dataset `id` as fallback, `-${type}` suffix only on collision (`metis-moon` vs `metis-asteroid`).
 - `isSlug` (`shared/utils/string.ts`) is defined as `slugify(value) === value`; keep generation and validation in sync through it instead of adding a regex.
 
 ## Server/API quirks
 
-- `server/middleware/validation.ts` matches `/api/celestial-bodies/<slug>` plus `/moons|description|images|rings` with a hand-written regex, then validates the format (400) and existence (404). It stores nothing: each handler re-queries by slug, so two queries per request are expected — do not reintroduce `event.context` sharing. Add any new named or nested route to the regex and its exclusion list (`averages`, `count`, `types`) or it returns 400.
+- `server/middleware/validation.ts` matches `/api/celestial-bodies/<slug>` plus `/moons|description|images|rings` with a hand-written regex, then validates the format (400) and existence (404), and that the catalog row has a detail row in `solar_system_bodies` or `stars` (a missing one is a 500 data-integrity error: every `catalog_objects` row always has one). It stores nothing: each handler re-queries by slug, so two queries per request are expected — do not reintroduce `event.context` sharing. Add any new named or nested route to the regex and its exclusion list (`averages`, `count`, `types`) or it returns 400.
 - `GET /api/celestial-bodies/:slug/rings` returns that body's `planet_rings` rows; the body page fetches it with the other parallel requests and passes it to the viewer.
 - `db` and `schema` are Nitro auto-imports (`@nuxthub/db`); `hub:db` and `hub:db:schema` also work. Existing routes mostly use `hub:db`.
 - `images` and `description` use `defineCachedEventHandler`, so responses stay stale until the cache is invalidated; both call NASA/Wikipedia (no API key needed). Keep network out of tests.
@@ -43,7 +47,7 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 
 - Schema: `server/db/schema.ts`; commit migrations under `server/db/migrations/sqlite/`; local DB is `.data/db/sqlite.db` (gitignored).
 - `planet_rings` (schema `planetRings`) holds one row per ring component: `bodyId` FK, `innerRadius` / `outerRadius` (km), and the fact-sheet values as nullable text (`thickness`, `opticalDepth`, `albedo`, `surfaceDensity`, `eccentricity`, `inclination`, `notes`).
-- Ring data is `server/data/planet_rings.json`, keyed by body slug, with the source names `innerRadiusKm` / `outerRadiusKm`; `server/mappers/planet-ring-to-db.ts` maps them to the DB columns. Keep the source JSON names and do the rename in the mapper, as with `solar-system-to-db.ts`.
+- Ring data is `server/data/planet_rings.json`, keyed by body slug, with the source names `innerRadiusKm` / `outerRadiusKm`; `server/mappers/db/planet-ring-to-db.ts` maps them to the DB columns. Keep the source JSON names and do the rename in the mapper, as with `solar-system-to-db.ts`.
 - `0007_ring_radius_columns.sql` is hand-written (`ALTER TABLE ... RENAME COLUMN`): drizzle-kit asks an interactive rename-or-drop question for a rename and fails without a TTY. `meta/0007_snapshot.json` and `_journal.json` were aligned by hand, so check that the next `nuxt-db generate` proposes no change.
 - `pnpm exec nuxt-db generate` / `pnpm exec nuxt-db migrate` — the `npx nuxt db ...` header comment in `schema.ts` is stale. Review generated SQL: `0004_polite_punisher.sql` (the `slug` column) is hand-written to drop and recreate the table, because SQLite cannot add a `NOT NULL` column without default to a populated table.
 - `server/db/seed.ts` deletes and re-inserts every body in one transaction, reading `solar_system.json`, `wikipedia.json` and `planet_rings.json` through static JSON imports. It re-seeds when the table is empty, after a new entry in `_hub_migrations`, or when `SEED_DATA_VERSION` is bumped (bump it when the JSON changes without a migration). The seed is destructive: never run it against data you need.
@@ -65,7 +69,7 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 - ESLint is the formatter (no Prettier): 2 spaces, single quotes, no semicolons, `commaDangle: 'never'`, `braceStyle: '1tbs'`.
 - Comments are multiline block comments, never `//`: `/**` on its own line, ` * ` per line, ` */` on its own line (the JSDoc style already used across `shared/` and `server/`).
 - Props that belong to the same feature are grouped in one optional object instead of sibling props: `BodySphere.vue` takes `rings?: { map, inner, outer }`, present only when the body has a textured ring. Type and document the fields inline so the all-or-nothing object is explicit.
-- `app/utils/body-config.ts.ts` really has a doubled `.ts`; pages import it explicitly as `../../utils/body-config.ts` and use `useBodyTypeConfig`.
+- `app/utils/front-config.ts` holds the front display config (`useBodyTypeConfig`, `useUnitConfig`).
 
 ## Tests
 

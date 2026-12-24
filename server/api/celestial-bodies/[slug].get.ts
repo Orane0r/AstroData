@@ -1,33 +1,37 @@
-import { catalogObjects, planetRings, solarSystemBodies } from 'hub:db:schema'
+import { catalogObjects, planetRings, solarSystemBodies, stars } from 'hub:db:schema'
+
+import type { CelestialBodyDetail } from '~~/shared/types/api'
 import { db } from 'hub:db'
 import { eq } from 'drizzle-orm'
 
-import type { CelestialBodyWithRelations } from '~~/shared/types/api'
-
-export default defineEventHandler(async (event): Promise<CelestialBodyWithRelations> => {
+export default defineEventHandler(async (event): Promise<CelestialBodyDetail> => {
   const slug = getRouterParam(event, 'slug')
   const [row] = await db
     .select({
       object: catalogObjects,
-      body: solarSystemBodies
+      body: solarSystemBodies,
+      star: stars
     })
-    .from(solarSystemBodies)
-    .innerJoin(catalogObjects, eq(solarSystemBodies.objectId, catalogObjects.id))
+    .from(catalogObjects)
+    .leftJoin(solarSystemBodies, eq(solarSystemBodies.objectId, catalogObjects.id))
+    .leftJoin(stars, eq(stars.objectId, catalogObjects.id))
     .where(eq(catalogObjects.slug, slug!))
     .limit(1)
 
-  if (!row) {
-    throw createError({
-      status: 404,
-      statusText: `Celestial body with slug ${slug} not found.`
-    })
+  /**
+   * `row` always exists thanks to the middleware `validation`.
+   */
+  const { object, body, star } = row!
+
+  if (body) {
+    const rings = await db
+      .select()
+      .from(planetRings)
+      .where(eq(planetRings.bodyId, body.objectId))
+
+    const detail = { ...object, ...body }
+    return rings.length > 0 ? { ...detail, rings } : detail
   }
 
-  const rings = await db
-    .select()
-    .from(planetRings)
-    .where(eq(planetRings.bodyId, row.body.objectId))
-
-  const body = { ...row.object, ...row.body }
-  return rings.length > 0 ? { ...body, rings } : body
+  return { ...object, star: star! }
 })

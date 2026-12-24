@@ -1,4 +1,4 @@
-import { catalogObjects, solarSystemBodies } from 'hub:db:schema'
+import { catalogObjects } from 'hub:db:schema'
 import { db } from 'hub:db'
 import { eq } from 'drizzle-orm'
 import { fetchWikipediaDescription } from '~~/server/services/wikipedia'
@@ -14,8 +14,7 @@ export default defineCachedEventHandler(async (event) => {
 
   const [body] = await db
     .select({ wikipedia: catalogObjects.wikipedia })
-    .from(solarSystemBodies)
-    .innerJoin(catalogObjects, eq(solarSystemBodies.objectId, catalogObjects.id))
+    .from(catalogObjects)
     .where(eq(catalogObjects.slug, slug!))
     .limit(1)
 

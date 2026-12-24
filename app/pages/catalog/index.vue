@@ -4,9 +4,11 @@ import round from 'lodash/round'
 import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
-import type { CelestialBodyWithRelations } from '~~/shared/types/api'
+import type { CelestialBodyCatalog } from '~~/shared/types/api'
+import { Unit } from '~~/shared/types/unit'
 import { valueToScientific } from '~~/shared/utils/conversion'
 import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
+import { useUnitConfig } from '../../utils/front-config'
 
 const UBadge = resolveComponent('UBadge')
 const UAvatar = resolveComponent('UAvatar')
@@ -15,6 +17,7 @@ const CelestialBodySvg = resolveComponent('CelestialBodySvg')
 
 const { t } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
+const UNIT_CONFIG = useUnitConfig()
 
 const { selectedTypes, search, page, toggleType } = useCatalogFilters()
 
@@ -28,7 +31,7 @@ const {
   status: bodiesStatus,
   error: bodiesError,
   refresh: bodiesRefresh
-} = await usePaginationFetch<CelestialBodyWithRelations>('/api/celestial-bodies', {
+} = await usePaginationFetch<CelestialBodyCatalog>('/api/celestial-bodies', {
   page,
   query: {
     types: selectedTypes,
@@ -42,7 +45,7 @@ const total = computed(() => bodiesResult.value?.total ?? 0)
 
 const { data: types } = await useFetch('/api/celestial-bodies/types')
 
-const columns: TableColumn<CelestialBodyWithRelations>[] = [
+const columns: TableColumn<CelestialBodyCatalog>[] = [
   {
     accessorKey: 'imageUrl',
     header: '',
@@ -63,7 +66,12 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
         })
       }
       return h('div', { class: 'size-12 shrink-0' }, [
-        h(CelestialBodySvg, getCelestialBodySvgProps(row.original))
+        h(CelestialBodySvg, getCelestialBodySvgProps({
+          slug: row.original.slug,
+          type: row.original.type,
+          meanRadiusKm: row.original.radius?.unit === Unit.Kilometer ? row.original.radius.value : 0,
+          rings: row.original.rings
+        }))
       ])
     }
   },
@@ -92,11 +100,13 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
     }
   },
   {
-    accessorKey: 'meanRadiusKm',
+    accessorKey: 'radius',
     header: t('attributes.size'),
     cell: ({ row }) => {
-      const meanRadiusKm = row.getValue('meanRadiusKm')
-      return meanRadiusKm ? `${round(meanRadiusKm as number)} ${t('units.km')}` : '–'
+      const radius = row.original.radius
+      if (!radius) return '–'
+      const value = radius.unit === Unit.Kilometer ? round(radius.value) : round(radius.value, 2)
+      return `${value} ${UNIT_CONFIG[radius.unit]}`
     },
     meta: {
       class: {
@@ -107,13 +117,13 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     id: 'volume',
     header: t('attributes.volume'),
-    accessorFn: row => row.volumeKm3,
+    accessorFn: row => row.volume,
     cell: ({ row }) => {
-      const volumeKm3 = row.original.volumeKm3
-      if (volumeKm3 == null) return '–'
+      const volume = row.original.volume
+      if (!volume) return '–'
       return h(ScientificNotation, {
-        ...valueToScientific(volumeKm3),
-        unit: t('units.km3')
+        ...valueToScientific(volume.value),
+        unit: UNIT_CONFIG[volume.unit]
       })
     },
     meta: {
@@ -125,13 +135,16 @@ const columns: TableColumn<CelestialBodyWithRelations>[] = [
   {
     id: 'mass',
     header: t('attributes.mass'),
-    accessorFn: row => row.massKg,
+    accessorFn: row => row.mass,
     cell: ({ row }) => {
-      const massKg = row.original.massKg
-      if (massKg == null) return '–'
+      const mass = row.original.mass
+      if (!mass) return '–'
+      if (mass.unit === Unit.SolarMass) {
+        return `${round(mass.value, 2)} ${UNIT_CONFIG[mass.unit]}`
+      }
       return h(ScientificNotation, {
-        ...valueToScientific(massKg),
-        unit: t('units.kg')
+        ...valueToScientific(mass.value),
+        unit: UNIT_CONFIG[mass.unit]
       })
     },
     meta: {
@@ -147,7 +160,7 @@ const totalCount = computed(() => {
   return sum(Object.values(count.value))
 })
 
-const onClickRow = async (row: TableRow<CelestialBodyWithRelations>) => {
+const onClickRow = async (row: TableRow<CelestialBodyCatalog>) => {
   await navigateTo(`/catalog/${row.original.slug}`)
 }
 </script>
@@ -199,7 +212,7 @@ const onClickRow = async (row: TableRow<CelestialBodyWithRelations>) => {
           >
             <template #trailing>
               <span class="text-dimmed pl-2">
-                {{ count![type] }}
+                {{ formatNumber(count![type]) }}
               </span>
             </template>
           </UBadge>

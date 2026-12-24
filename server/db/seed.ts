@@ -1,9 +1,9 @@
 import type { SolarSystem, SolarSystemBodyData } from '../types/solar-system'
 import type { PlanetRingData } from '../types/planet-ring'
 import type { NewCatalogObject, NewStar } from '~~/shared/types/db'
-import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/solar-system-to-db'
-import { mapPlanetRingDataToDb } from '../mappers/planet-ring-to-db'
-import { countStarsCsvRows, mapStarsCsvToDb, type MappedStar } from '../mappers/star-to-db'
+import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/db/solar-system-to-db'
+import { mapPlanetRingDataToDb } from '../mappers/db/planet-ring-to-db'
+import { countStarsCsvRows, mapStarsCsvToDb, type MappedStar } from '../mappers/db/star-to-db'
 import { count, eq, sql } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 import { useStorage } from 'nitropack/runtime'
@@ -77,7 +77,7 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
     await tx.delete(schema.solarSystemBodies)
     await tx.delete(schema.catalogObjects)
 
-    await Array.fromAsync(bodiesWithoutParent, async (body) => {
+    for (const body of bodiesWithoutParent) {
       const mapped = await mapSolarSystemBodiesApiToDb(body, null, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!)
       const result = await tx.insert(schema.catalogObjects).values(mapped.object)
       const objectId = Number(result.lastInsertRowid)
@@ -85,7 +85,7 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
       await tx.insert(schema.solarSystemBodies).values({ ...mapped.body, objectId })
       cachedIds.push({ idDb: objectId, idApi: body.id })
       advance()
-    })
+    }
 
     await Array.fromAsync(bodiesWithParent, async (body) => {
       const parentId = cachedIds.find(cachedId => body.aroundPlanet?.planet
