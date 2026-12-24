@@ -63,7 +63,10 @@ export function getCelestialBodySvgProps(
     type = 'gas'
   }
 
-  const palette = CELESTIAL_PALETTE[slug] ?? { color: '#94a3b8', secondaryColor: '#0f172a' }
+  const palette = CELESTIAL_PALETTE[slug]
+    ?? bodyType === 'Star'
+    ? { color: '#f59e0b', secondaryColor: '#f97316' }
+    : { color: '#94a3b8', secondaryColor: '#0f172a' }
   const seed = [...slug].reduce((sum, char) => sum + char.charCodeAt(0), 0)
 
   let hasRings = false
