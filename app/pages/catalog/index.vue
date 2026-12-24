@@ -4,7 +4,7 @@ import round from 'lodash/round'
 import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
-import type { CelestialBodyCatalog } from '~~/shared/types/api'
+import type { CelestialBodyDetail } from '~~/shared/types/api'
 import { Unit } from '~~/shared/types/unit'
 import { valueToScientific } from '~~/shared/utils/conversion'
 import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
@@ -31,7 +31,7 @@ const {
   status: bodiesStatus,
   error: bodiesError,
   refresh: bodiesRefresh
-} = await usePaginationFetch<CelestialBodyCatalog>('/api/celestial-bodies', {
+} = await usePaginationFetch<CelestialBodyDetail>('/api/celestial-bodies', {
   page,
   query: {
     types: selectedTypes,
@@ -45,7 +45,7 @@ const total = computed(() => bodiesResult.value?.total ?? 0)
 
 const { data: types } = await useFetch('/api/celestial-bodies/types')
 
-const columns: TableColumn<CelestialBodyCatalog>[] = [
+const columns: TableColumn<CelestialBodyDetail>[] = [
   {
     accessorKey: 'imageUrl',
     header: '',
@@ -69,8 +69,8 @@ const columns: TableColumn<CelestialBodyCatalog>[] = [
         h(CelestialBodySvg, getCelestialBodySvgProps({
           slug: row.original.slug,
           type: row.original.type,
-          meanRadiusKm: row.original.radius?.unit === Unit.Kilometer ? row.original.radius.value : 0,
-          rings: row.original.rings
+          meanRadiusKm: 'meanRadiusKm' in row.original ? row.original.meanRadiusKm : 0,
+          rings: 'rings' in row.original ? row.original.rings : undefined
         }))
       ])
     }
@@ -99,14 +99,18 @@ const columns: TableColumn<CelestialBodyCatalog>[] = [
         : '–'
     }
   },
+  // TODO refactoriser le traitement en fonction de si c'est une étoile ou un objet du système solaire
   {
-    accessorKey: 'radius',
+    id: 'radius',
     header: t('attributes.size'),
+    accessorFn: row => 'meanRadiusKm' in row ? row.meanRadiusKm : row.star.radiusSolar,
     cell: ({ row }) => {
-      const radius = row.original.radius
-      if (!radius) return '–'
-      const value = radius.unit === Unit.Kilometer ? round(radius.value) : round(radius.value, 2)
-      return `${value} ${UNIT_CONFIG[radius.unit]}`
+      const body = row.original
+      if ('meanRadiusKm' in body) {
+        return `${round(body.meanRadiusKm)} ${UNIT_CONFIG[Unit.Kilometer]}`
+      }
+      if (body.star.radiusSolar == null) return '–'
+      return `${round(body.star.radiusSolar, 2)} ${UNIT_CONFIG[Unit.SolarRadius]}`
     },
     meta: {
       class: {
@@ -117,13 +121,13 @@ const columns: TableColumn<CelestialBodyCatalog>[] = [
   {
     id: 'volume',
     header: t('attributes.volume'),
-    accessorFn: row => row.volume,
+    accessorFn: row => 'meanRadiusKm' in row ? row.volumeKm3 : null,
     cell: ({ row }) => {
-      const volume = row.original.volume
-      if (!volume) return '–'
+      const body = row.original
+      if (!('meanRadiusKm' in body) || body.volumeKm3 == null) return '–'
       return h(ScientificNotation, {
-        ...valueToScientific(volume.value),
-        unit: UNIT_CONFIG[volume.unit]
+        ...valueToScientific(body.volumeKm3),
+        unit: UNIT_CONFIG[Unit.CubicKilometer]
       })
     },
     meta: {
@@ -135,17 +139,18 @@ const columns: TableColumn<CelestialBodyCatalog>[] = [
   {
     id: 'mass',
     header: t('attributes.mass'),
-    accessorFn: row => row.mass,
+    accessorFn: row => 'meanRadiusKm' in row ? row.massKg : row.star.massSolar,
     cell: ({ row }) => {
-      const mass = row.original.mass
-      if (!mass) return '–'
-      if (mass.unit === Unit.SolarMass) {
-        return `${round(mass.value, 2)} ${UNIT_CONFIG[mass.unit]}`
+      const body = row.original
+      if ('meanRadiusKm' in body) {
+        if (body.massKg == null) return '–'
+        return h(ScientificNotation, {
+          ...valueToScientific(body.massKg),
+          unit: UNIT_CONFIG[Unit.Kilogram]
+        })
       }
-      return h(ScientificNotation, {
-        ...valueToScientific(mass.value),
-        unit: UNIT_CONFIG[mass.unit]
-      })
+      if (body.star.massSolar == null) return '–'
+      return `${round(body.star.massSolar, 2)} ${UNIT_CONFIG[Unit.SolarMass]}`
     },
     meta: {
       class: {
@@ -160,7 +165,7 @@ const totalCount = computed(() => {
   return sum(Object.values(count.value))
 })
 
-const onClickRow = async (row: TableRow<CelestialBodyCatalog>) => {
+const onClickRow = async (row: TableRow<CelestialBodyDetail>) => {
   await navigateTo(`/catalog/${row.original.slug}`)
 }
 </script>

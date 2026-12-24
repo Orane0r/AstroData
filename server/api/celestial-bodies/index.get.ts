@@ -2,9 +2,9 @@ import { and, asc, count, eq, inArray, like } from 'drizzle-orm'
 
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
 import { PAGINATION_QUERY_SCHEMA } from '~~/server/utils/schemas'
-import type { CelestialBodyCatalog, PaginatedApiResult } from '~~/shared/types/api'
+import type { CelestialBodyDetail, PaginatedApiResult } from '~~/shared/types/api'
 import type { PlanetRing } from '~~/shared/types/db'
-import { mapCatalogRowToCatalog, type CatalogRow } from '~~/server/mappers/api/catalog-object-to-api'
+import { mapCatalogRowToDetail, type CatalogRow } from '~~/server/mappers/api/catalog-object-to-api'
 import { SQL_ORDER_BODY_TYPE } from '~~/server/utils/sql'
 import { catalogObjects, planetRings, solarSystemBodies, stars } from '~~/server/db/schema'
 import { transformIntoArray } from '~~/server/utils/transform'
@@ -18,7 +18,7 @@ const querySchema = PAGINATION_QUERY_SCHEMA.extend({
   search: z.coerce.string().toLowerCase().optional()
 })
 
-export default defineEventHandler(async (event): Promise<PaginatedApiResult<CelestialBodyCatalog>> => {
+export default defineEventHandler(async (event): Promise<PaginatedApiResult<CelestialBodyDetail>> => {
   const { types, search, page, pageSize } = await getValidatedQuery(event, querySchema.parse)
 
   const whereClause = and(
@@ -63,7 +63,7 @@ export default defineEventHandler(async (event): Promise<PaginatedApiResult<Cele
   const total = totalResult[0]?.total ?? 0
 
   return {
-    data: rows.map(row => mapCatalogRowToCatalog(row, ringsByBodyId.get(row.object.id))),
+    data: rows.map(row => mapCatalogRowToDetail(row, ringsByBodyId.get(row.object.id))),
     total
   }
 })

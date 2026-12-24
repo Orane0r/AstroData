@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { Unit } from '../../shared/types/unit'
-import { mapCatalogRowToCatalog } from '../../server/mappers/api/catalog-object-to-api'
+import { mapCatalogRowToDetail } from '../../server/mappers/api/catalog-object-to-api'
 
 const object = {
   id: 1,
@@ -57,48 +56,36 @@ const star = {
   varMaxMag: null
 }
 
-describe('mapCatalogRowToCatalog', () => {
-  it('maps a solar system body with kg, km and km3 units', () => {
-    expect(mapCatalogRowToCatalog({ object, solar, star: null })).toMatchObject({
-      radius: { value: 6371, unit: Unit.Kilometer },
-      mass: { value: 5.97e24, unit: Unit.Kilogram },
-      volume: { value: 1.08e12, unit: Unit.CubicKilometer }
+describe('mapCatalogRowToDetail', () => {
+  it('flattens the solar system row and attaches rings when present', () => {
+    const ring = {
+      id: 1,
+      bodyId: 1,
+      name: 'Ring',
+      innerRadiusKm: 10,
+      outerRadiusKm: 20,
+      thickness: null,
+      opticalDepth: null,
+      albedo: null,
+      surfaceDensity: null,
+      eccentricity: null,
+      inclination: null,
+      notes: null
+    }
+
+    expect(mapCatalogRowToDetail({ object, solar, star: null })).toMatchObject({
+      id: 1,
+      name: 'Test',
+      meanRadiusKm: 6371,
+      densityGCm3: 5.51
     })
+    expect(mapCatalogRowToDetail({ object, solar, star: null })).not.toHaveProperty('rings')
+    expect(mapCatalogRowToDetail({ object, solar, star: null }, [ring])).toMatchObject({ rings: [ring] })
   })
 
-  it('maps a star with solar radius and solar mass units', () => {
-    expect(mapCatalogRowToCatalog({ object: { ...object, type: 'Star' }, solar: null, star })).toMatchObject({
-      radius: { value: 1, unit: Unit.SolarRadius },
-      mass: { value: 1, unit: Unit.SolarMass },
-      volume: null
-    })
-  })
-
-  it('prefers the solar system row for a shared body like the Sun', () => {
-    expect(mapCatalogRowToCatalog({ object: { ...object, type: 'Star' }, solar, star })).toMatchObject({
-      radius: { value: 6371, unit: Unit.Kilometer },
-      mass: { value: 5.97e24, unit: Unit.Kilogram },
-      volume: { value: 1.08e12, unit: Unit.CubicKilometer }
-    })
-  })
-
-  it('omits rings when empty and includes them when present', () => {
-    expect(mapCatalogRowToCatalog({ object, solar, star: null })).not.toHaveProperty('rings')
-    expect(mapCatalogRowToCatalog({ object, solar, star: null }, [
-      {
-        id: 1,
-        bodyId: 1,
-        name: 'Ring',
-        innerRadiusKm: 10,
-        outerRadiusKm: 20,
-        thickness: null,
-        opticalDepth: null,
-        albedo: null,
-        surfaceDensity: null,
-        eccentricity: null,
-        inclination: null,
-        notes: null
-      }
-    ])).toHaveProperty('rings')
+  it('nests the star row under star and ignores rings', () => {
+    const detail = mapCatalogRowToDetail({ object: { ...object, type: 'Star' }, solar: null, star }, [])
+    expect(detail).toMatchObject({ id: 1, name: 'Test', star: { spectralType: 'G2V' } })
+    expect(detail).not.toHaveProperty('rings')
   })
 })
