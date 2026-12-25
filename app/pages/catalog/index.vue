@@ -4,13 +4,16 @@ import round from 'lodash/round'
 import sum from 'lodash/sum'
 import { refDebounced } from '@vueuse/core'
 
+import type { CatalogSortColumn } from '~~/shared/constants/catalog'
 import type { CelestialBodyDetail } from '~~/shared/types/api'
 import { Unit } from '~~/shared/types/unit'
 import { valueToScientific } from '~~/shared/utils/conversion'
 import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
 import { useUnitConfig } from '../../utils/front-config'
+import { SORT_ICONS } from '~/constants/icons'
 
 const UBadge = resolveComponent('UBadge')
+const UButton = resolveComponent('UButton')
 const UAvatar = resolveComponent('UAvatar')
 const ScientificNotation = resolveComponent('ScientificNotation')
 const CelestialBodySvg = resolveComponent('CelestialBodySvg')
@@ -19,9 +22,44 @@ const { t } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
 const UNIT_CONFIG = useUnitConfig()
 
-const { selectedTypes, search, page, toggleType } = useCatalogFilters()
+const { selectedTypes, search, page, sortBy, sortOrder, toggleType, setSorting } = useCatalogFilters()
 
 const debouncedSearch = refDebounced(search, 300)
+const sortByQuery = computed(() => sortBy.value ?? undefined)
+
+const sorting = computed<{ id: string, desc: boolean }[]>({
+  get: () => sortBy.value
+    ? [{ id: sortBy.value, desc: sortOrder.value === 'desc' }]
+    : [],
+  set: (value) => {
+    const next = value[0]
+    setSorting(next ? next.id as CatalogSortColumn : null, next?.desc ? 'desc' : 'asc')
+  }
+})
+
+type SortableHeaderContext = {
+  column: {
+    getIsSorted: () => false | 'asc' | 'desc'
+    toggleSorting: (desc?: boolean) => void
+    clearSorting: () => void
+  }
+}
+
+function sortableHeader(label: string) {
+  return ({ column }: SortableHeaderContext) => h(UButton, {
+    color: 'neutral',
+    variant: 'ghost',
+    label,
+    trailingIcon: SORT_ICONS[column.getIsSorted() || 'none'],
+    class: '-mx-2.5',
+    onClick: () => {
+      const sorted = column.getIsSorted()
+      if (!sorted) column.toggleSorting(false)
+      else if (sorted === 'asc') column.toggleSorting(true)
+      else column.clearSorting()
+    }
+  })
+}
 
 const { data: count, pending: countLoading } = await useFetch('/api/celestial-bodies/count')
 const {
@@ -35,9 +73,11 @@ const {
   page,
   query: {
     types: selectedTypes,
-    search: debouncedSearch
+    search: debouncedSearch,
+    sortBy: sortByQuery,
+    sortOrder
   },
-  watch: [selectedTypes, debouncedSearch]
+  watch: [selectedTypes, debouncedSearch, sortBy, sortOrder]
 })
 
 const bodies = computed(() => bodiesResult.value?.data ?? [])
@@ -77,7 +117,8 @@ const columns: TableColumn<CelestialBodyDetail>[] = [
   },
   {
     accessorKey: 'name',
-    header: t('attributes.name'),
+    header: sortableHeader(t('attributes.name')),
+    enableSorting: true,
     cell: ({ getValue }) => {
       const name = getValue()
       return name || '–'
@@ -85,7 +126,8 @@ const columns: TableColumn<CelestialBodyDetail>[] = [
   },
   {
     accessorKey: 'type',
-    header: t('attributes.type'),
+    header: sortableHeader(t('attributes.type')),
+    enableSorting: true,
     cell: ({ row }) => {
       const type = row.getValue('type')
       const config = BODY_TYPE_CONFIG[type as keyof typeof BODY_TYPE_CONFIG]
@@ -102,7 +144,8 @@ const columns: TableColumn<CelestialBodyDetail>[] = [
   // TODO refactoriser le traitement en fonction de si c'est une étoile ou un objet du système solaire
   {
     id: 'radius',
-    header: t('attributes.size'),
+    header: sortableHeader(t('attributes.size')),
+    enableSorting: true,
     accessorFn: row => 'meanRadiusKm' in row ? row.meanRadiusKm : row.star.radiusSolar,
     cell: ({ row }) => {
       const body = row.original
@@ -120,7 +163,8 @@ const columns: TableColumn<CelestialBodyDetail>[] = [
   },
   {
     id: 'volume',
-    header: t('attributes.volume'),
+    header: sortableHeader(t('attributes.volume')),
+    enableSorting: true,
     accessorFn: row => 'meanRadiusKm' in row ? row.volumeKm3 : null,
     cell: ({ row }) => {
       const body = row.original
@@ -138,7 +182,8 @@ const columns: TableColumn<CelestialBodyDetail>[] = [
   },
   {
     id: 'mass',
-    header: t('attributes.mass'),
+    header: sortableHeader(t('attributes.mass')),
+    enableSorting: true,
     accessorFn: row => 'meanRadiusKm' in row ? row.massKg : row.star.massSolar,
     cell: ({ row }) => {
       const body = row.original
@@ -224,12 +269,15 @@ const onClickRow = async (row: TableRow<CelestialBodyDetail>) => {
         </template>
       </div>
 
-      <!-- TODO sorting -->
-
       <UTable
+        v-model:sorting="sorting"
         :data="bodies"
         :columns
         :loading="bodiesLoading"
+        :sorting-options="{
+          manualSorting: true,
+          enableMultiSort: false
+        }"
         sticky
         @select="(_, row) => onClickRow(row)"
       >

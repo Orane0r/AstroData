@@ -5,6 +5,16 @@
  */
 const SOLAR_TEMPERATURE_K = 5772
 
+/**
+ * Nominal solar radius in kilometers (IAU 2015 Resolution B3).
+ */
+export const SOLAR_RADIUS_KM = 695700
+
+/**
+ * Nominal solar mass in kilograms.
+ */
+export const SOLAR_MASS_KG = 1.98847e30
+
 const SPECTRAL_TEMPERATURE_RANGES: Record<string, [number, number]> = {
   O: [40000, 30000],
   B: [30000, 10000],
