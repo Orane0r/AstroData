@@ -46,6 +46,12 @@
     "sideral_rotation": "Rotation sidérale",
     "distance_from_sun": "Distance au Soleil",
     "inclination": "Inclinaison",
+    "luminosity": "Luminosité",
+    "distance": "Distance",
+    "spectral_type": "Type spectral",
+    "apparent_magnitude": "Magnitude apparente",
+    "absolute_magnitude": "Magnitude absolue",
+    "constellation": "Constellation",
     "moons": "Lunes",
     "abbreviated": {
       "temperature": "Temp."
@@ -72,16 +78,22 @@
   },
   "units": {
     "km": "km",
+    "solarRadius": "R☉",
     "kg": "kg",
+    "solarMass": "M☉",
     "m2": "m²",
     "m3": "m³",
+    "km3": "km³",
     "g/cm3": "g/cm³",
     "m/s²": "m/s²",
     "C": "°C",
     "years": "ans",
     "h": "h",
     "°": "°",
-    "au": "ua"
+    "au": "ua",
+    "kelvin": "K",
+    "parsec": "pc",
+    "solarLuminosity": "L☉"
   },
   "state": {
     "no_data": "Aucune donnée",

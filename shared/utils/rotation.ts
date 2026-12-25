@@ -1,5 +1,5 @@
 /**
- * Rotation periods come from `celestial_bodies.sideralRotation`: hours of real
+ * Rotation periods come from `solar_system_bodies.sideralRotationHours`: hours of real
  * time for one turn, negative for a retrograde body, `0` when the source has no
  * value (the Sun, most small moons).
  */
@@ -29,7 +29,7 @@ const MAX_PERIOD_SECONDS = 6 * 60 * 60
  * the three-stdlib copy used by cientos treats `autoRotateSpeed` as an angle per
  * frame (it assumes 60 fps), which doubles the speed on a 144 Hz screen and
  * ignores `delta`.
- * @param periodHours Rotation period in hours, from `celestial_bodies.sideralRotation`.
+ * @param periodHours Rotation period in hours, from `solar_system_bodies.sideralRotationHours`.
  */
 export function rotationAngularSpeed(periodHours: number | null | undefined): number {
   const periodSeconds = periodHours
@@ -51,7 +51,7 @@ export function rotationAngularSpeed(periodHours: number | null | undefined): nu
  * would cancel each other, and Venus (177.36° with a negative period) would look
  * prograde. Folding keeps the magnitude of the tilt and lets the sign of the
  * period carry the direction.
- * @param degrees Axial tilt in degrees, from `celestial_bodies.axialTilt`.
+ * @param degrees Axial tilt in degrees, from `solar_system_bodies.axialTiltDeg`.
  */
 export function displayTilt(degrees: number | null | undefined): number {
   if (!degrees) {

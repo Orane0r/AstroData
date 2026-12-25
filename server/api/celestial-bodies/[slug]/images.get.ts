@@ -1,19 +1,19 @@
 import type { CelestialBodyImage } from '~~/shared/types/api'
 import { PAGINATION_QUERY_SCHEMA } from '~~/server/utils/schemas'
-import { celestialBodies } from 'hub:db:schema'
+import { catalogObjects } from 'hub:db:schema'
 import { db } from 'hub:db'
 import { eq } from 'drizzle-orm'
 import { fetchNasaImages } from '~~/server/services/nasa'
-import { mapNasaImagesToCelestialBodyImages } from '~~/server/mappers/nasa-images-to-celestial-body-images'
+import { mapNasaImagesToCelestialBodyImages } from '~~/server/mappers/external/nasa-images-to-api'
 
 export default defineCachedEventHandler(async (event): Promise<PaginatedApiResult<CelestialBodyImage>> => {
   const slug = getRouterParam(event, 'slug')
   const { page, pageSize } = await getValidatedQuery(event, PAGINATION_QUERY_SCHEMA.parse)
 
   const [body] = await db
-    .select({ name: celestialBodies.name })
-    .from(celestialBodies)
-    .where(eq(celestialBodies.slug, slug!))
+    .select({ name: catalogObjects.name })
+    .from(catalogObjects)
+    .where(eq(catalogObjects.slug, slug!))
     .limit(1)
 
   if (!body?.name) {

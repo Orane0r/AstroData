@@ -99,6 +99,17 @@ test('still offsets the title when the body has an image', async ({ page, goto, 
   expect(await leftEdge(heading) - await contentLeft(page)).toBeGreaterThan(24)
 })
 
+test('shows a star sheet for a star outside the solar system', async ({ page, goto }) => {
+  const response = await goto('/catalog/albaldah', { waitUntil: 'hydration' })
+
+  expect(response?.status()).toBe(200)
+  await expect(page.getByRole('heading', { level: 1, name: 'Albaldah' })).toBeVisible()
+  await expect(page.locator('svg[viewBox="-30 -30 160 160"]')).toBeVisible()
+
+  const legacy = await goto('/catalog/42', { waitUntil: 'hydration' })
+  expect(legacy?.status()).toBe(404)
+})
+
 test('shows the gallery pagination, including on the last partial page', async ({ page, goto, request }) => {
   const slug = await bodyWithGallery(request)
 

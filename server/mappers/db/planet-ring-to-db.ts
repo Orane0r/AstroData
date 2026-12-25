@@ -1,4 +1,4 @@
-import type { PlanetRingData } from '../types/planet-ring'
+import type { PlanetRingData } from '../../types/planet-ring'
 import type { NewPlanetRing } from '~~/shared/types/db'
 
 /**
@@ -11,8 +11,8 @@ export function mapPlanetRingDataToDb(ring: PlanetRingData, bodyId: number): New
   return {
     bodyId,
     name: ring.name,
-    innerRadius: ring.innerRadiusKm,
-    outerRadius: ring.outerRadiusKm,
+    innerRadiusKm: ring.innerRadiusKm,
+    outerRadiusKm: ring.outerRadiusKm,
     thickness: ring.thickness,
     opticalDepth: ring.opticalDepth,
     albedo: ring.albedo,

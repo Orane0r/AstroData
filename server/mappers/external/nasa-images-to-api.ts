@@ -1,4 +1,4 @@
-import type { Item, NasaGallery } from '../types/nasa-gallery'
+import type { Item, NasaGallery } from '../../types/nasa-gallery'
 
 import type { CelestialBodyImage } from '~~/shared/types/api'
 

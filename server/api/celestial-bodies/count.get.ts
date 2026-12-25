@@ -3,7 +3,7 @@ import { count, inArray } from 'drizzle-orm'
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
 import type { CelestialBodyType } from '~~/shared/types/db'
 import type { H3Event } from 'h3'
-import { celestialBodies } from '~~/server/db/schema'
+import { catalogObjects } from '~~/server/db/schema'
 import { db } from 'hub:db'
 import { transformIntoArray } from '~~/server/utils/transform'
 import { z } from 'zod'
@@ -21,14 +21,14 @@ export default defineEventHandler(
 
     const query = db
       .select({
-        type: celestialBodies.type,
+        type: catalogObjects.type,
         count: count()
       })
-      .from(celestialBodies)
-      .groupBy(celestialBodies.type)
+      .from(catalogObjects)
+      .groupBy(catalogObjects.type)
 
     const results = types?.length
-      ? await query.where(inArray(celestialBodies.type, types))
+      ? await query.where(inArray(catalogObjects.type, types))
       : await query
 
     return Object.fromEntries(

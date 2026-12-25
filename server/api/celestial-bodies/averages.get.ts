@@ -1,10 +1,9 @@
 import { and, count, eq, isNotNull } from 'drizzle-orm'
-import { scientificToValue, valueToScientific } from '~~/shared/utils/conversion'
 
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
 import type { CelestialBodyAverages } from '~~/shared/types/api'
 import type { H3Event } from 'h3'
-import { celestialBodies } from '~~/server/db/schema'
+import { catalogObjects, solarSystemBodies } from '~~/server/db/schema'
 import { db } from 'hub:db'
 import { z } from 'zod'
 
@@ -22,17 +21,24 @@ export default defineEventHandler(async (event: H3Event): Promise<CelestialBodyA
 
   const [bodies, moonCounts] = await Promise.all([
     db
-      .select()
-      .from(celestialBodies)
-      .where(eq(celestialBodies.type, type)),
+      .select({
+        objectId: solarSystemBodies.objectId,
+        massKg: solarSystemBodies.massKg,
+        meanRadiusKm: solarSystemBodies.meanRadiusKm,
+        gravityMS2: solarSystemBodies.gravityMS2,
+        averageTemperatureK: solarSystemBodies.averageTemperatureK
+      })
+      .from(solarSystemBodies)
+      .innerJoin(catalogObjects, eq(solarSystemBodies.objectId, catalogObjects.id))
+      .where(eq(catalogObjects.type, type)),
     db
       .select({
-        parentId: celestialBodies.parentId,
+        parentId: catalogObjects.parentId,
         count: count()
       })
-      .from(celestialBodies)
-      .where(and(eq(celestialBodies.type, 'Moon'), isNotNull(celestialBodies.parentId)))
-      .groupBy(celestialBodies.parentId)
+      .from(catalogObjects)
+      .where(and(eq(catalogObjects.type, 'Moon'), isNotNull(catalogObjects.parentId)))
+      .groupBy(catalogObjects.parentId)
   ])
 
   const moonCountsByParentId = new Map<number, number>()
@@ -43,19 +49,11 @@ export default defineEventHandler(async (event: H3Event): Promise<CelestialBodyA
   }
 
   const averages: CelestialBodyAverages['data'] = {
-    mass: valueToScientific(
-      average(bodies.flatMap((body) => {
-        if (body.massValue == null || body.massExponent == null) return []
-        return [scientificToValue({
-          value: body.massValue,
-          exponent: body.massExponent
-        })]
-      })) ?? 0
-    ),
-    meanRadius: average(bodies.map(body => body.meanRadius)),
-    gravity: average(bodies.map(body => body.gravity)),
-    averageTemperature: average(bodies.map(body => body.averageTemperature)),
-    moons: average(bodies.map(body => moonCountsByParentId.get(body.id) ?? 0))
+    massKg: average(bodies.flatMap(body => body.massKg == null ? [] : [body.massKg])),
+    meanRadiusKm: average(bodies.map(body => body.meanRadiusKm)),
+    gravityMS2: average(bodies.map(body => body.gravityMS2)),
+    averageTemperatureK: average(bodies.map(body => body.averageTemperatureK)),
+    moons: average(bodies.map(body => moonCountsByParentId.get(body.objectId) ?? 0))
   }
 
   return { count: bodies.length, data: averages }

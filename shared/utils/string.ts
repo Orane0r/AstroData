@@ -29,3 +29,44 @@ export function slugify(value: string): string {
 export function isSlug(value: string): boolean {
   return value.length > 0 && slugify(value) === value
 }
+
+export type UniqueSlugOptions = {
+  /**
+   * Suffix added on collision, e.g. the object type.
+   */
+  suffix: string
+  /**
+   * Base used when `base` is empty.
+   */
+  fallback?: string
+  /**
+   * Append the suffix even to the first occurrence of a duplicated base.
+   */
+  forceSuffix?: boolean
+}
+
+/**
+ * Reserves a slug in `used` and returns it. On collision, the suffix is added
+ * once ("base-moon"), then numbered ("base-moon-2", "base-moon-3", ...).
+ */
+export function reserveUniqueSlug(
+  base: string,
+  used: Set<string>,
+  { suffix, fallback, forceSuffix = false }: UniqueSlugOptions
+): string {
+  const root = base || fallback || suffix
+  const suffixed = `${root}-${suffix}`
+  let slug = forceSuffix ? suffixed : root
+
+  if (used.has(slug)) {
+    slug = suffixed
+    let index = 2
+    while (used.has(slug)) {
+      slug = `${suffixed}-${index}`
+      index++
+    }
+  }
+
+  used.add(slug)
+  return slug
+}

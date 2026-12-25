@@ -1,9 +1,12 @@
 import type { SolarSystem, SolarSystemBodyData } from '../types/solar-system'
 import type { PlanetRingData } from '../types/planet-ring'
-import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/solar-system-to-db'
-import { mapPlanetRingDataToDb } from '../mappers/planet-ring-to-db'
+import type { NewCatalogObject, NewStar } from '~~/shared/types/db'
+import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/db/solar-system-to-db'
+import { mapPlanetRingDataToDb } from '../mappers/db/planet-ring-to-db'
+import { countStarsCsvRows, mapStarsCsvToDb, type MappedStar } from '../mappers/db/star-to-db'
 import { count, eq, sql } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
+import { useStorage } from 'nitropack/runtime'
 
 import type { WikipediaLink } from '../types/wikipedia-link'
 import { consola } from 'consola'
@@ -15,9 +18,24 @@ import planetRingsData from '../data/planet_rings.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 4
+export const SEED_DATA_VERSION = 6
 
 const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
+const STAR_INSERT_BATCH_SIZE = 500
+
+async function loadStarsCsv(): Promise<string> {
+  const raw = await useStorage('assets:catalogs').getItemRaw<string | ArrayBuffer | Uint8Array>('stars.csv')
+
+  if (raw == null) {
+    throw new Error('stars.csv not found in server assets')
+  }
+
+  if (typeof raw === 'string') {
+    return raw
+  }
+
+  return new TextDecoder().decode(raw instanceof ArrayBuffer ? new Uint8Array(raw) : raw)
+}
 
 type SeedOptions = {
   onProgress?: (done: number, total: number) => void
@@ -33,46 +51,63 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
 
   const solarSystem = solarSystemData as SolarSystem
   const wikiUrls = wikipediaData as WikipediaLink[]
-  const slugByApiId = buildSlugMap(solarSystem.bodies)
-  const bodiesWithoutParent = solarSystem.bodies.filter(body => body.aroundPlanet == null)
-  const bodiesWithParent = solarSystem.bodies.filter(body => body.aroundPlanet != null)
+  /**
+   * The Sun is seeded as a solar system body from `solar_system.json` and as
+   * HYG star 0 in `stars`, both linked to the same `catalog_objects` row.
+   */
+  const solarBodies = solarSystem.bodies
+  const slugByApiId = buildSlugMap(solarBodies)
+  const bodiesWithoutParent = solarBodies.filter(body => body.aroundPlanet == null)
+  const bodiesWithParent = solarBodies.filter(body => body.aroundPlanet != null)
+  const starsCsv = await loadStarsCsv()
   const lastMigration = await getLatestAppliedMigration()
-  const total = solarSystem.bodies.length
+  const total = solarBodies.length + countStarsCsvRows(starsCsv)
   let done = 0
 
-  const advance = () => {
-    done += 1
+  const advance = (count = 1) => {
+    done += count
     onProgress?.(done, total)
   }
 
   const cachedIds: { idDb: number, idApi: string }[] = []
 
   await db.transaction(async (tx) => {
+    await tx.delete(schema.stars)
     await tx.delete(schema.planetRings)
-    await tx.delete(schema.celestialBodies)
+    await tx.delete(schema.solarSystemBodies)
+    await tx.delete(schema.catalogObjects)
 
-    await Array.fromAsync(bodiesWithoutParent, async (body) => {
-      const result = await tx
-        .insert(schema.celestialBodies)
-        .values(await mapSolarSystemBodiesApiToDb(body, null, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!))
+    for (const body of bodiesWithoutParent) {
+      const mapped = await mapSolarSystemBodiesApiToDb(body, null, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!)
+      const result = await tx.insert(schema.catalogObjects).values(mapped.object)
+      const objectId = Number(result.lastInsertRowid)
 
-      cachedIds.push({ idDb: Number(result.lastInsertRowid), idApi: body.id })
+      await tx.insert(schema.solarSystemBodies).values({ ...mapped.body, objectId })
+      cachedIds.push({ idDb: objectId, idApi: body.id })
       advance()
-    })
+    }
 
     await Array.fromAsync(bodiesWithParent, async (body) => {
       const parentId = cachedIds.find(cachedId => body.aroundPlanet?.planet
         == cachedId.idApi)?.idDb ?? null
+      const mapped = await mapSolarSystemBodiesApiToDb(body, parentId, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!)
 
-      await tx
-        .insert(schema.celestialBodies)
-        .values(await mapSolarSystemBodiesApiToDb(body, parentId, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!))
+      const result = await tx.insert(schema.catalogObjects).values(mapped.object)
+      const objectId = Number(result.lastInsertRowid)
+
+      await tx.insert(schema.solarSystemBodies).values({ ...mapped.body, objectId })
+      cachedIds.push({ idDb: objectId, idApi: body.id })
       advance()
     })
 
     const insertedBodies = await tx
-      .select({ id: schema.celestialBodies.id, slug: schema.celestialBodies.slug })
-      .from(schema.celestialBodies)
+      .select({ id: schema.catalogObjects.id, slug: schema.catalogObjects.slug })
+      .from(schema.solarSystemBodies)
+      .innerJoin(schema.catalogObjects, eq(schema.solarSystemBodies.objectId, schema.catalogObjects.id))
+
+    const solarObjectIdBySlug = new Map(
+      insertedBodies.map(({ id, slug }) => [slug, id])
+    )
 
     const rings = insertedBodies.flatMap(({ id, slug }) =>
       (RINGS_BY_SLUG[slug] ?? []).map(ring => mapPlanetRingDataToDb(ring, id))
@@ -81,6 +116,52 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
     if (rings.length > 0) {
       await tx.insert(schema.planetRings).values(rings)
     }
+
+    const usedSlugs = new Set(slugByApiId.values())
+    let nextObjectId = cachedIds.reduce((max, entry) => Math.max(max, entry.idDb), 0) + 1
+    let starBatch: MappedStar[] = []
+
+    const flushStarBatch = async () => {
+      if (starBatch.length === 0) {
+        return
+      }
+
+      const objects: NewCatalogObject[] = []
+      const details: NewStar[] = []
+
+      for (const { object, star } of starBatch) {
+        const objectId = nextObjectId++
+        objects.push({ ...object, id: objectId })
+        details.push({ ...star, objectId })
+      }
+
+      await tx.insert(schema.catalogObjects).values(objects)
+      await tx.insert(schema.stars).values(details)
+      advance(starBatch.length)
+      starBatch = []
+    }
+
+    for await (const star of mapStarsCsvToDb(starsCsv, usedSlugs)) {
+      // HYG id 0 is the Sun, already inserted as a solar system body.
+      if (star.star.hygId === 0) {
+        const objectId = solarObjectIdBySlug.get(star.object.slug)
+        if (objectId == null) {
+          throw new Error(`Solar system star "${star.object.slug}" must exist in solar_system_bodies`)
+        }
+
+        await tx.insert(schema.stars).values({ ...star.star, objectId })
+        advance()
+        continue
+      }
+
+      starBatch.push(star)
+
+      if (starBatch.length >= STAR_INSERT_BATCH_SIZE) {
+        await flushStarBatch()
+      }
+    }
+
+    await flushStarBatch()
 
     await tx
       .insert(schema.seedState)
@@ -111,7 +192,7 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
 export async function needsSeed(): Promise<boolean> {
   const [bodyCount] = await db
     .select({ total: count() })
-    .from(schema.celestialBodies)
+    .from(schema.solarSystemBodies)
 
   if ((bodyCount?.total ?? 0) === 0) {
     return true

@@ -5,6 +5,7 @@
 // Loading it once in the main process avoids it. Remove once fixed upstream (issue : https://github.com/tursodatabase/libsql-js/issues/249).
 
 import '@libsql/client'
+import { fileURLToPath } from 'node:url'
 
 export default defineNuxtConfig({
   modules: [
@@ -62,7 +63,13 @@ export default defineNuxtConfig({
   nitro: {
     experimental: {
       tasks: true
-    }
+    },
+    serverAssets: [
+      {
+        baseName: 'catalogs',
+        dir: fileURLToPath(new URL('./server/data/csv', import.meta.url))
+      }
+    ]
   },
 
   hub: {

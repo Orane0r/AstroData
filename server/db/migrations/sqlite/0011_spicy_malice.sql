@@ -1,0 +1,1 @@
+CREATE INDEX `catalog_objects_parent_id_idx` ON `catalog_objects` (`parentId`);

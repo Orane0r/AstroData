@@ -3,59 +3,88 @@
  * Apply migrations : npx nuxt db migrate
  */
 
-import { int, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+import { index, int, real, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 import type { AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
 import { relations } from 'drizzle-orm'
 
-export const celestialBodies = sqliteTable('celestial_bodies', {
+export const catalogObjects = sqliteTable('catalog_objects', {
   id: int().primaryKey({ autoIncrement: true }),
   parentId: int().references(
-    (): AnySQLiteColumn => celestialBodies.id
+    (): AnySQLiteColumn => catalogObjects.id
   ),
   name: text().notNull(),
   /**
-   * Public identifier used in URLs.
+   * Public identifier used in URLs, unique across every catalog family.
    */
   slug: text().notNull().unique(),
   type: text({
     enum: CELESTIAL_BODY_TYPES
   }).notNull(),
-  // km
-  meanRadius: int().notNull(),
-  // kg
-  massValue: real(),
-  massExponent: int(),
-  // km**3
-  volumeValue: real(),
-  volumeExponent: int(),
-  // m/s**-2
-  density: real().notNull(),
-  gravity: real().notNull(),
-  // K
-  averageTemperature: int().notNull(),
-  // days
-  sideralOrbit: real().notNull(),
-  // hours
-  sideralRotation: real().notNull(),
-  // degrees
-  axialTilt: real().notNull(),
-  // km
-  semimajorAxis: real().notNull().default(0),
-  alternativeName: text(),
   imageUrl: text(),
   wikipedia: text()
+}, table => [
+  index('catalog_objects_parent_id_idx').on(table.parentId)
+])
+
+export const solarSystemBodies = sqliteTable('solar_system_bodies', {
+  objectId: int().primaryKey().references(() => catalogObjects.id, { onDelete: 'cascade' }),
+  meanRadiusKm: real().notNull(),
+  massKg: real(),
+  volumeKm3: real(),
+  densityGCm3: real().notNull(),
+  gravityMS2: real().notNull(),
+  averageTemperatureK: real().notNull(),
+  sideralOrbitDays: real().notNull(),
+  sideralRotationHours: real().notNull(),
+  axialTiltDeg: real().notNull(),
+  semimajorAxisKm: real().notNull().default(0),
+  alternativeName: text()
+})
+
+export const stars = sqliteTable('stars', {
+  objectId: int().primaryKey().references(() => catalogObjects.id, { onDelete: 'cascade' }),
+  /**
+   * Primary key from `stars.csv` (HYG database), kept to trace/re-import it.
+   * `0` is the Sun, which is also in `solar_system_bodies`.
+   */
+  hygId: int().notNull().unique(),
+  hip: int(),
+  hd: int(),
+  hr: int(),
+  gliese: text(),
+  bayer: text(),
+  flamsteed: int(),
+  constellation: text(),
+  raDeg: real().notNull(),
+  decDeg: real().notNull(),
+  distancePc: real(),
+  pmRaMasYr: real(),
+  pmDecMasYr: real(),
+  radialVelocityKmS: real(),
+  apparentMag: real().notNull(),
+  absoluteMag: real().notNull(),
+  luminositySolar: real().notNull(),
+  spectralType: text(),
+  colorIndexBv: real(),
+  /**
+   * Derived estimates computed at seed time; nullable when not computable.
+   */
+  temperatureK: real(),
+  radiusSolar: real(),
+  massSolar: real(),
+  variableDesignation: text(),
+  varMinMag: real(),
+  varMaxMag: real()
 })
 
 export const planetRings = sqliteTable('planet_rings', {
   id: int().primaryKey({ autoIncrement: true }),
-  bodyId: int().notNull().references(() => celestialBodies.id, { onDelete: 'cascade' }),
+  bodyId: int().notNull().references(() => solarSystemBodies.objectId, { onDelete: 'cascade' }),
   name: text().notNull(),
-  // km
-  innerRadius: real().notNull(),
-  // km
-  outerRadius: real().notNull(),
+  innerRadiusKm: real().notNull(),
+  outerRadiusKm: real().notNull(),
   thickness: text(),
   opticalDepth: text(),
   albedo: text(),
@@ -65,24 +94,42 @@ export const planetRings = sqliteTable('planet_rings', {
   notes: text()
 })
 
-export const celestialBodiesRelations = relations(celestialBodies, ({ one, many }) => ({
-  parent: one(celestialBodies, {
-    fields: [celestialBodies.parentId],
-    references: [celestialBodies.id],
+export const catalogObjectsRelations = relations(catalogObjects, ({ one, many }) => ({
+  parent: one(catalogObjects, {
+    fields: [catalogObjects.parentId],
+    references: [catalogObjects.id],
     relationName: 'parent'
   }),
 
-  children: many(celestialBodies, {
+  children: many(catalogObjects, {
     relationName: 'parent'
+  }),
+
+  solarSystemBody: one(solarSystemBodies),
+
+  star: one(stars)
+}))
+
+export const solarSystemBodiesRelations = relations(solarSystemBodies, ({ one, many }) => ({
+  object: one(catalogObjects, {
+    fields: [solarSystemBodies.objectId],
+    references: [catalogObjects.id]
   }),
 
   rings: many(planetRings)
 }))
 
+export const starsRelations = relations(stars, ({ one }) => ({
+  object: one(catalogObjects, {
+    fields: [stars.objectId],
+    references: [catalogObjects.id]
+  })
+}))
+
 export const planetRingsRelations = relations(planetRings, ({ one }) => ({
-  body: one(celestialBodies, {
+  body: one(solarSystemBodies, {
     fields: [planetRings.bodyId],
-    references: [celestialBodies.id]
+    references: [solarSystemBodies.objectId]
   })
 }))
 

@@ -1,4 +1,4 @@
-import { celestialBodies } from 'hub:db:schema'
+import { catalogObjects, solarSystemBodies, stars } from 'hub:db:schema'
 import { eq } from 'drizzle-orm'
 import { isSlug } from '~~/shared/utils/string'
 import z from 'zod'
@@ -43,15 +43,32 @@ export default defineEventHandler(async (event) => {
 
   const { slug } = parsed.data
   const [body] = await db
-    .select()
-    .from(celestialBodies)
-    .where(eq(celestialBodies.slug, slug))
+    .select({
+      id: catalogObjects.id,
+      bodyId: solarSystemBodies.objectId,
+      starId: stars.objectId
+    })
+    .from(catalogObjects)
+    .leftJoin(solarSystemBodies, eq(solarSystemBodies.objectId, catalogObjects.id))
+    .leftJoin(stars, eq(stars.objectId, catalogObjects.id))
+    .where(eq(catalogObjects.slug, slug))
     .limit(1)
 
   if (!body) {
     throw createError({
       status: 404,
       statusText: `Celestial body with slug ${slug} not found.`
+    })
+  }
+
+  /**
+   * Every catalog row must have a detail row in one of its child tables, so
+   * this indicates corrupted data rather than a missing body.
+   */
+  if (body.bodyId == null && body.starId == null) {
+    throw createError({
+      status: 500,
+      statusText: `Celestial body with slug ${slug} has no detail row.`
     })
   }
 })

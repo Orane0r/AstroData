@@ -1,6 +1,4 @@
-import type { CelestialBody, PlanetRing } from './db'
-
-import type { ScientificNotation } from './math'
+import type { CatalogObject, CelestialBody, PlanetRing, Star } from './db'
 
 export type PaginatedApiResult<T> = {
   data: T[]
@@ -11,13 +9,19 @@ export type CelestialBodyWithRelations = CelestialBody & {
   rings?: PlanetRing[]
 }
 
+export type StarCelestialBodyWithRelations = CatalogObject & {
+  star: Star
+}
+
+export type CelestialBodyDetail = CelestialBodyWithRelations | StarCelestialBodyWithRelations
+
 export type CelestialBodyAverages = {
   count: number
   data: {
-    mass: ScientificNotation | null
-    meanRadius: number | null
-    gravity: number | null
-    averageTemperature: number | null
+    massKg: number | null
+    meanRadiusKm: number | null
+    gravityMS2: number | null
+    averageTemperatureK: number | null
     moons: number | null
   }
 }

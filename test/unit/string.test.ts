@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isSlug, removeNumberPrefix, slugify } from '../../shared/utils/string'
+import { isSlug, removeNumberPrefix, reserveUniqueSlug, slugify } from '../../shared/utils/string'
 
 /**
  * `slugify` builds the public identifier and `isSlug` validates it, so both
@@ -61,5 +61,34 @@ describe('removeNumberPrefix', () => {
 
   it('leaves a value without a prefix untouched', () => {
     expect(removeNumberPrefix('Earth')).toBe('Earth')
+  })
+})
+
+describe('reserveUniqueSlug', () => {
+  it('keeps a free base unchanged', () => {
+    const used = new Set<string>()
+
+    expect(reserveUniqueSlug('sirius', used, { suffix: 'star' })).toBe('sirius')
+    expect(used.has('sirius')).toBe(true)
+  })
+
+  it('adds the suffix on collision, then numbers further collisions', () => {
+    const used = new Set<string>(['p-eridani', 'p-eridani-star'])
+
+    expect(reserveUniqueSlug('p-eridani', used, { suffix: 'star' })).toBe('p-eridani-star-2')
+  })
+
+  it('forces the suffix from the first occurrence when requested', () => {
+    const used = new Set<string>()
+
+    expect(reserveUniqueSlug('metis', used, { suffix: 'moon', forceSuffix: true })).toBe('metis-moon')
+    expect(reserveUniqueSlug('metis', used, { suffix: 'asteroid', forceSuffix: true })).toBe('metis-asteroid')
+    expect(reserveUniqueSlug('metis', used, { suffix: 'moon', forceSuffix: true })).toBe('metis-moon-2')
+  })
+
+  it('uses the fallback when the base is empty', () => {
+    const used = new Set<string>(['star'])
+
+    expect(reserveUniqueSlug('', used, { suffix: 'star', fallback: 'star' })).toBe('star-star')
   })
 })

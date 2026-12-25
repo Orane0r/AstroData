@@ -14,8 +14,9 @@ export type CelestialBodySvgProps = {
 }
 
 /**
- * Small moons are irregular in the dataset (all known irregular ones are below 300 km,
- * and radii equal to 0 are unknown tiny moons).
+ * Small moons are irregular in the dataset (all known irregular ones are below
+ * 300 km). Comets and asteroids are irregular regardless of size, and a missing
+ * radius (0 km) is treated as an unknown small body.
  */
 const IRREGULAR_MOON_MAX_RADIUS = 300
 const GAS_GIANT_MIN_RADIUS_KM = 10_000
@@ -43,21 +44,29 @@ function seededRandom(seed: number, offset: number) {
  * When no ring data is available, gas giants get pseudo-random rings deterministically.
  */
 export function getCelestialBodySvgProps(
-  body: Pick<CelestialBody, 'slug' | 'type' | 'meanRadius'> & {
-    rings?: Pick<PlanetRing, 'innerRadius' | 'outerRadius'>[]
+  body: Pick<CelestialBody, 'slug' | 'type' | 'meanRadiusKm'> & {
+    rings?: Pick<PlanetRing, 'innerRadiusKm' | 'outerRadiusKm'>[]
   }
 ): CelestialBodySvgProps {
-  const { slug, type: bodyType, meanRadius, rings } = body
+  const { slug, type: bodyType, meanRadiusKm, rings } = body
   let type: CelestialBodySvgType = 'terrestrial'
   if (bodyType === 'Star') {
     type = 'star'
-  } else if (bodyType === 'Asteroid' || (bodyType === 'Moon' && meanRadius < IRREGULAR_MOON_MAX_RADIUS)) {
+  } else if (
+    meanRadiusKm <= 0
+    || bodyType === 'Asteroid'
+    || bodyType === 'Comet'
+    || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)
+  ) {
     type = 'irregular'
-  } else if (bodyType === 'Planet' && meanRadius > GAS_GIANT_MIN_RADIUS_KM) {
+  } else if (bodyType === 'Planet' && meanRadiusKm > GAS_GIANT_MIN_RADIUS_KM) {
     type = 'gas'
   }
 
-  const palette = CELESTIAL_PALETTE[slug] ?? { color: '#94a3b8', secondaryColor: '#0f172a' }
+  const palette = CELESTIAL_PALETTE[slug]
+    ?? bodyType === 'Star'
+    ? { color: '#f59e0b', secondaryColor: '#f97316' }
+    : { color: '#94a3b8', secondaryColor: '#0f172a' }
   const seed = [...slug].reduce((sum, char) => sum + char.charCodeAt(0), 0)
 
   let hasRings = false
@@ -65,11 +74,11 @@ export function getCelestialBodySvgProps(
   let ringWidthRatio: number | undefined
 
   if (rings?.length) {
-    const innerKm = Math.min(...rings.map(ring => ring.innerRadius))
-    const outerKm = Math.max(...rings.map(ring => ring.outerRadius))
+    const innerKm = Math.min(...rings.map(ring => ring.innerRadiusKm))
+    const outerKm = Math.max(...rings.map(ring => ring.outerRadiusKm))
     hasRings = true
-    ringOuterRatio = meanRadius > 0 ? outerKm / meanRadius : 3
-    ringWidthRatio = meanRadius > 0 ? Math.max(outerKm - innerKm, 0) / meanRadius : 0.8
+    ringOuterRatio = meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3
+    ringWidthRatio = meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
   } else if (type === 'gas' && seededRandom(seed, 97) < RANDOM_GAS_RING_CHANCE) {
     hasRings = true
     ringOuterRatio = 1.8 + seededRandom(seed, 101) * 6
