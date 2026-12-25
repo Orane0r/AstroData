@@ -1,4 +1,4 @@
 export interface WikipediaLink {
-  name: string
+  slug: string
   url: string
 }
