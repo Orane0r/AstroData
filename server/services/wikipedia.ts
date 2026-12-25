@@ -1,8 +1,17 @@
 import type { WikipediaPageSummaryApi } from '../types/wikipedia-page-summary'
 
 const FALLBACK_LANG = 'en'
+const WIKIPEDIA_BASE_URL = `https://${FALLBACK_LANG}.wikipedia.org/wiki/`
 const HEADERS = {
   'User-Agent': 'AstroData/1.0 (personal project; contact: orane.orveillon@outlook.fr)'
+}
+
+/**
+ * Builds the English Wikipedia URL from the article path stored in
+ * `server/data/wikipedia.json`.
+ */
+export function buildWikipediaUrl(path: string): string {
+  return `${WIKIPEDIA_BASE_URL}${path.replace(/^\/+/, '')}`
 }
 
 function getPageTitle(url: string): string {

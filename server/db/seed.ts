@@ -1,4 +1,4 @@
-import type { SolarSystem, SolarSystemBodyData } from '../types/solar-system'
+import type { SolarSystem } from '../types/solar-system'
 import type { PlanetRingData } from '../types/planet-ring'
 import type { NewCatalogObject, NewStar } from '~~/shared/types/db'
 import { buildSlugMap, mapSolarSystemBodiesApiToDb } from '../mappers/db/solar-system-to-db'
@@ -8,7 +8,8 @@ import { count, eq, sql } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 import { useStorage } from 'nitropack/runtime'
 
-import type { WikipediaLink } from '../types/wikipedia-link'
+import type { WikipediaLinks } from '../types/wikipedia-link'
+import { buildWikipediaUrl } from '../services/wikipedia'
 import { consola } from 'consola'
 import solarSystemData from '../data/solar_system.json'
 import wikipediaData from '../data/wikipedia.json'
@@ -18,7 +19,7 @@ import planetRingsData from '../data/planet_rings.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 6
+export const SEED_DATA_VERSION = 8
 
 const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
 const STAR_INSERT_BATCH_SIZE = 500
@@ -50,7 +51,14 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
   consola.start('Seeding database...')
 
   const solarSystem = solarSystemData as SolarSystem
-  const wikiUrls = wikipediaData as WikipediaLink[]
+  /**
+   * `wikipedia.json` maps each catalog slug to its English Wikipedia article
+   * path (without the base URL); rebuild the full URL once here.
+   */
+  const wikiPaths = wikipediaData as WikipediaLinks
+  const wikiUrlBySlug = new Map(
+    Object.entries(wikiPaths).map(([slug, path]) => [slug, buildWikipediaUrl(path)])
+  )
   /**
    * The Sun is seeded as a solar system body from `solar_system.json` and as
    * HYG star 0 in `stars`, both linked to the same `catalog_objects` row.
@@ -78,7 +86,8 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
     await tx.delete(schema.catalogObjects)
 
     for (const body of bodiesWithoutParent) {
-      const mapped = await mapSolarSystemBodiesApiToDb(body, null, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!)
+      const slug = slugByApiId.get(body.id)!
+      const mapped = await mapSolarSystemBodiesApiToDb(body, null, wikiUrlBySlug.get(slug) ?? null, slug)
       const result = await tx.insert(schema.catalogObjects).values(mapped.object)
       const objectId = Number(result.lastInsertRowid)
 
@@ -90,7 +99,8 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
     await Array.fromAsync(bodiesWithParent, async (body) => {
       const parentId = cachedIds.find(cachedId => body.aroundPlanet?.planet
         == cachedId.idApi)?.idDb ?? null
-      const mapped = await mapSolarSystemBodiesApiToDb(body, parentId, findWikiUrl(wikiUrls, body), slugByApiId.get(body.id)!)
+      const slug = slugByApiId.get(body.id)!
+      const mapped = await mapSolarSystemBodiesApiToDb(body, parentId, wikiUrlBySlug.get(slug) ?? null, slug)
 
       const result = await tx.insert(schema.catalogObjects).values(mapped.object)
       const objectId = Number(result.lastInsertRowid)
@@ -131,7 +141,7 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
 
       for (const { object, star } of starBatch) {
         const objectId = nextObjectId++
-        objects.push({ ...object, id: objectId })
+        objects.push({ ...object, id: objectId, wikipedia: wikiUrlBySlug.get(object.slug) ?? null })
         details.push({ ...star, objectId })
       }
 
@@ -223,8 +233,4 @@ export async function getLatestAppliedMigration(): Promise<string | null> {
   )
 
   return row?.name ?? null
-}
-
-function findWikiUrl(wikiImages: WikipediaLink[], body: SolarSystemBodyData): string | null {
-  return wikiImages.find(img => img.name == body.englishName)?.url ?? null
 }
