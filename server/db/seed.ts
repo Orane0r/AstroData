@@ -8,7 +8,8 @@ import { count, eq, sql } from 'drizzle-orm'
 import { db, schema } from '@nuxthub/db'
 import { useStorage } from 'nitropack/runtime'
 
-import type { WikipediaLink } from '../types/wikipedia-link'
+import type { WikipediaLinks } from '../types/wikipedia-link'
+import { buildWikipediaUrl } from '../services/wikipedia'
 import { consola } from 'consola'
 import solarSystemData from '../data/solar_system.json'
 import wikipediaData from '../data/wikipedia.json'
@@ -18,7 +19,7 @@ import planetRingsData from '../data/planet_rings.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 7
+export const SEED_DATA_VERSION = 8
 
 const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
 const STAR_INSERT_BATCH_SIZE = 500
@@ -50,8 +51,14 @@ export async function seedDatabase({ onProgress }: SeedOptions = {}) {
   consola.start('Seeding database...')
 
   const solarSystem = solarSystemData as SolarSystem
-  const wikiUrls = wikipediaData as WikipediaLink[]
-  const wikiUrlBySlug = new Map(wikiUrls.map(({ slug, url }) => [slug, url]))
+  /**
+   * `wikipedia.json` maps each catalog slug to its English Wikipedia article
+   * path (without the base URL); rebuild the full URL once here.
+   */
+  const wikiPaths = wikipediaData as WikipediaLinks
+  const wikiUrlBySlug = new Map(
+    Object.entries(wikiPaths).map(([slug, path]) => [slug, buildWikipediaUrl(path)])
+  )
   /**
    * The Sun is seeded as a solar system body from `solar_system.json` and as
    * HYG star 0 in `stars`, both linked to the same `catalog_objects` row.
