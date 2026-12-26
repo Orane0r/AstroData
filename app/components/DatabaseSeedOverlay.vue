@@ -18,7 +18,7 @@ const isStarting = computed(() => (status.value.progress?.total ?? 0) === 0)
 
     <template v-if="status.state === 'error'">
       <UIcon
-        name="i-lucide-triangle-alert"
+        name="i-solar-danger-triangle-outline"
         class="size-10 text-error"
       />
       <div class="space-y-1">
@@ -30,7 +30,7 @@ const isStarting = computed(() => (status.value.progress?.total ?? 0) === 0)
         </p>
       </div>
       <UButton
-        icon="i-lucide-refresh-cw"
+        icon="i-solar-refresh-outline"
         @click="retry"
       >
         {{ t('buttons.retry') }}
@@ -39,7 +39,7 @@ const isStarting = computed(() => (status.value.progress?.total ?? 0) === 0)
 
     <template v-else>
       <UIcon
-        name="i-lucide-loader-circle"
+        name="i-solar-loader-circle-outline"
         class="size-10 animate-spin text-primary"
       />
       <div class="space-y-1">

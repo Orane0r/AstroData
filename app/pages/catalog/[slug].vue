@@ -10,6 +10,7 @@ import { kelvinToCelsius, kmToAU, valueToScientific } from '~~/shared/utils/conv
 import { scaleToMax } from '~~/shared/utils/maths'
 import { useBodyTypeConfig } from '../../utils/front-config'
 import { BODY_TYPES_WITH_MOONS } from '~~/shared/constants/db.js'
+import { ATTRIBUTE_ICONS } from '~/constants/icons'
 
 type RadarDatum = {
   metric: string
@@ -166,53 +167,53 @@ const characteristics = computed<Characteristic[]>(() => {
         value: star.radiusSolar != null
           ? `${formatNumber(star.radiusSolar)} ${t('units.solarRadius')}`
           : '—',
-        icon: 'i-lucide-circle-dot'
+        icon: ATTRIBUTE_ICONS.radius
       },
       {
         label: t('attributes.mass'),
         value: star.massSolar != null
           ? `${formatNumber(star.massSolar)} ${t('units.solarMass')}`
           : '—',
-        icon: 'i-lucide-scale'
+        icon: ATTRIBUTE_ICONS.mass
       },
       {
         label: t('attributes.average_temperature'),
         value: star.temperatureK != null
           ? `${formatNumber(star.temperatureK)} ${t('units.kelvin')}`
           : '—',
-        icon: 'i-lucide-thermometer'
+        icon: ATTRIBUTE_ICONS.temperature
       },
       {
         label: t('attributes.luminosity'),
         value: `${formatNumber(star.luminositySolar)} ${t('units.solarLuminosity')}`,
-        icon: 'i-lucide-sparkles'
+        icon: ATTRIBUTE_ICONS.luminosity
       },
       {
         label: t('attributes.distance'),
         value: star.distancePc != null
           ? `${formatNumber(star.distancePc)} ${t('units.parsec')}`
           : '—',
-        icon: 'i-lucide-map-pin'
+        icon: ATTRIBUTE_ICONS.distance
       },
       {
         label: t('attributes.spectral_type'),
         value: star.spectralType ?? '—',
-        icon: 'i-lucide-star'
+        icon: ATTRIBUTE_ICONS.spectrum
       },
       {
         label: t('attributes.apparent_magnitude'),
         value: formatNumber(star.apparentMag),
-        icon: 'i-lucide-eye'
+        icon: ATTRIBUTE_ICONS.magnitude
       },
       {
         label: t('attributes.absolute_magnitude'),
         value: formatNumber(star.absoluteMag),
-        icon: 'i-lucide-eye'
+        icon: ATTRIBUTE_ICONS.magnitude
       },
       {
         label: t('attributes.constellation'),
         value: star.constellation ?? '—',
-        icon: 'i-lucide-orbit'
+        icon: ATTRIBUTE_ICONS.orbit
       }
     ]
   }
@@ -230,22 +231,22 @@ const characteristics = computed<Characteristic[]>(() => {
     {
       label: t('attributes.mean_radius'),
       value: `${formatNumber(body.value.meanRadiusKm)} ${t('units.km')}`,
-      icon: 'i-solar-radar-outline'
+      icon: ATTRIBUTE_ICONS.radius
     },
     {
       label: t('attributes.distance_from_sun'),
       value: `${formatNumber(body.value.semimajorAxisKm)} ${t('units.km')} (${formatNumber(kmToAU(body.value.semimajorAxisKm))} ${t('units.au')})`,
-      icon: 'i-solar-sun-outline'
+      icon: ATTRIBUTE_ICONS.distance
     },
     {
       label: t('attributes.average_temperature'),
       value: `${formatNumber(kelvinToCelsius(body.value.averageTemperatureK))} ${t('units.C')}`,
-      icon: 'i-solar-temperature-outline'
+      icon: ATTRIBUTE_ICONS.temperature
     },
     {
       label: t('attributes.sideral_orbit'),
       value: `${formatNumber(body.value.sideralOrbitDays / 365.25, 1)} ${t('units.years')}`,
-      icon: 'i-solar-round-graph-outline'
+      icon: ATTRIBUTE_ICONS.orbit
     },
     {
       label: t('attributes.sideral_rotation'),
@@ -259,7 +260,7 @@ const characteristics = computed<Characteristic[]>(() => {
     },
     {
       label: t('attributes.mass'),
-      icon: 'i-solar-dumbbell-large-minimalistic-outline',
+      icon: ATTRIBUTE_ICONS.mass,
       value: '—',
       scientific: body.value.massKg
         ? {
@@ -344,8 +345,8 @@ const celestialBodySvg = computed(() => {
 })
 </script>
 
+<!-- No body, no sheet (UPage): an unknown slug throws above and lets the error page show. -->
 <template>
-  <!-- No body, no sheet: an unknown slug throws above and lets the error page show. -->
   <UPage v-if="body">
     <UPageBody>
       <UBreadcrumb :items="items" />
