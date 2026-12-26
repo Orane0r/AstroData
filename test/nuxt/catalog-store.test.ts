@@ -10,12 +10,33 @@ describe('useCatalogStore', () => {
     setActivePinia(createPinia())
   })
 
-  it('starts on the Moon + Planet selection, with no search and on page 1', () => {
+  it('starts on the Moon + Planet selection, with no search, on page 1 and unsorted', () => {
     const store = useCatalogStore()
 
     expect(store.selectedTypes).toEqual(['Moon', 'Planet'])
     expect(store.search).toBe('')
     expect(store.page).toBe(1)
+    expect(store.sortBy).toBeUndefined()
+    expect(store.sortOrder).toBe('asc')
+  })
+
+  it('sets and clears the sort column and order', () => {
+    const store = useCatalogStore()
+
+    store.setSorting('radius', 'desc')
+
+    expect(store.sortBy).toBe('radius')
+    expect(store.sortOrder).toBe('desc')
+
+    store.setSorting('mass')
+
+    expect(store.sortBy).toBe('mass')
+    expect(store.sortOrder).toBe('asc')
+
+    store.setSorting(undefined)
+
+    expect(store.sortBy).toBeUndefined()
+    expect(store.sortOrder).toBe('asc')
   })
 
   it('adds a type that is not selected yet', () => {

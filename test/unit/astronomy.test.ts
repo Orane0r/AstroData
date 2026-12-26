@@ -27,13 +27,14 @@ describe('estimateStarTemperatureK', () => {
 
 describe('estimateStarRadiusSolar', () => {
   it('returns one solar radius for the Sun', () => {
-    expect(estimateStarRadiusSolar(1, 5772)).toBeCloseTo(1, 10)
+    expect(estimateStarRadiusSolar(1, SUN_TEMPERATURE_K, SUN_TEMPERATURE_K)).toBeCloseTo(1, 10)
   })
 
   it('returns null when luminosity or temperature is missing', () => {
-    expect(estimateStarRadiusSolar(null, 5772)).toBeNull()
-    expect(estimateStarRadiusSolar(1, null)).toBeNull()
-    expect(estimateStarRadiusSolar(0, 5772)).toBeNull()
+    expect(estimateStarRadiusSolar(null, SUN_TEMPERATURE_K, SUN_TEMPERATURE_K)).toBeNull()
+    expect(estimateStarRadiusSolar(1, null, SUN_TEMPERATURE_K)).toBeNull()
+    expect(estimateStarRadiusSolar(1, SUN_TEMPERATURE_K, null)).toBeNull()
+    expect(estimateStarRadiusSolar(0, SUN_TEMPERATURE_K, SUN_TEMPERATURE_K)).toBeNull()
   })
 })
 

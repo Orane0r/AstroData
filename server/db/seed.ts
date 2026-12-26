@@ -19,7 +19,7 @@ import planetRingsData from '../data/planet_rings.json'
  * Bump this value when `server/data/*.json` changes without a migration,
  * to force a re-seed on the next startup.
  */
-export const SEED_DATA_VERSION = 8
+export const SEED_DATA_VERSION = 9
 
 const RINGS_BY_SLUG = planetRingsData as Record<string, PlanetRingData[]>
 const STAR_INSERT_BATCH_SIZE = 500

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AsyncDataRequestStatus } from '#app'
 import type { FetchError } from 'ofetch'
+import { ACTION_ICONS, STATE_ICONS } from '~/constants/icons'
 
 defineProps<{
   status: AsyncDataRequestStatus
@@ -20,7 +21,7 @@ const emit = defineEmits<{ retry: [] }>()
     <template #actions>
       <UButton
         :label="$t('buttons.retry')"
-        icon="i-solar-refresh-outline"
+        :icon="ACTION_ICONS.refresh"
         @click="emit('retry')"
       />
     </template>
@@ -28,7 +29,7 @@ const emit = defineEmits<{ retry: [] }>()
 
   <UEmpty
     v-else-if="status != 'pending'"
-    icon="i-solar-inbox-outline"
+    :icon="STATE_ICONS.empty"
     :title="$t('state.no_data')"
   />
 
