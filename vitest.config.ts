@@ -28,7 +28,10 @@ export default defineConfig({
     ],
     coverage: {
       enabled: true,
-      provider: 'v8'
+      provider: 'v8',
+      include: ['app/**/*.{ts,vue}', 'shared/**/*.ts', 'server/**/*.ts'],
+      reportOnFailure: true,
+      reporter: ['text', 'html', 'lcov']
     }
   }
 })
