@@ -8,6 +8,7 @@ import { ringGeometryRadii } from '~~/shared/utils/rings'
 
 import type { Texture } from 'three'
 import type { CelestialBodyType, PlanetRing } from '~~/shared/types/db'
+import { ACTION_ICONS, STATE_ICONS } from '~/constants/icons'
 
 const props = defineProps<{
   slug: string
@@ -139,7 +140,7 @@ onBeforeUnmount(() => {
       class="absolute inset-0 grid place-items-center"
     >
       <UIcon
-        name="i-solar-refresh-bold"
+        :name="ACTION_ICONS.refresh"
         class="size-8 animate-spin text-muted"
       />
     </div>
@@ -149,7 +150,7 @@ onBeforeUnmount(() => {
       class="absolute inset-0 grid place-content-center justify-items-center gap-2 p-4 text-center"
     >
       <UIcon
-        name="i-solar-planet-2-outline"
+        :name="STATE_ICONS.error"
         class="size-8 text-dimmed"
       />
       <p class="text-sm text-muted">

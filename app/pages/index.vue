@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ACTION_ICONS } from '~/constants/icons'
+
 const { t } = useI18n()
 </script>
 
@@ -9,7 +11,7 @@ const { t } = useI18n()
       orientation="horizontal"
       :links="[{
         label: t('buttons.get_started'),
-        icon: 'i-solar-rocket-outline',
+        icon: ACTION_ICONS.launch,
         to: '/catalog',
         size: 'xl'
       }]"

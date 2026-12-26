@@ -65,9 +65,9 @@ AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQ
 ## UI conventions
 
 - Nuxt UI v4 + Tailwind v4. A custom color needs both its name in `nuxt.config.ts` (`ui.theme.colors`) and its palette in `app/app.config.ts` (`ui.colors`); palettes not shipped by Tailwind (e.g. `brown`, used by `earth`) must be declared in `app/assets/css/main.css`.
-- Icon sets: Solar (`i-solar-*`, dev-only `@iconify-json/solar`), Simple Icons, and Lucide.
+- Icon sets: Solar (`i-solar-*`, dev-only `@iconify-json/solar`).
 - ESLint is the formatter (no Prettier): 2 spaces, single quotes, no semicolons, `commaDangle: 'never'`, `braceStyle: '1tbs'`.
-- Comments are multiline block comments, never `//`: `/**` on its own line, ` * ` per line, ` */` on its own line (the JSDoc style already used across `shared/` and `server/`).
+- Comments are multiline block comments, never `//`: `/**` on its own line, `*` per line, ` */` on its own line (the JSDoc style already used across `shared/` and `server/`).
 - Props that belong to the same feature are grouped in one optional object instead of sibling props: `BodySphere.vue` takes `rings?: { map, inner, outer }`, present only when the body has a textured ring. Type and document the fields inline so the all-or-nothing object is explicit.
 - `app/utils/front-config.ts` holds the front display config (`useBodyTypeConfig`, `useUnitConfig`).
 
