@@ -1,7 +1,12 @@
+import type { CatalogSortColumn } from '~~/shared/constants/catalog'
+import type { SortOrder } from '~~/shared/constants/sorting'
+
 export const useCatalogStore = defineStore('catalog', () => {
   const selectedTypes = ref<CelestialBodyType[]>(['Moon', 'Planet'])
   const search = ref('')
   const page = ref(1)
+  const sortBy = ref<CatalogSortColumn>()
+  const sortOrder = ref<SortOrder>('asc')
 
   /**
    * Reassigns the array instead of pushing into it: `watch` sources are not
@@ -13,5 +18,18 @@ export const useCatalogStore = defineStore('catalog', () => {
       : [...selectedTypes.value, type]
   }
 
-  return { selectedTypes, search, page, toggleType }
+  function setSorting(column: CatalogSortColumn | undefined, order: SortOrder = 'asc') {
+    sortBy.value = column
+    sortOrder.value = order
+  }
+
+  return {
+    selectedTypes,
+    search,
+    page,
+    sortBy,
+    sortOrder,
+    toggleType,
+    setSorting
+  }
 })

@@ -1,10 +1,4 @@
 // TODO revoir le code
-/**
- * Effective temperature of the Sun in kelvin, used as the reference for
- * Stefan-Boltzmann radius estimates.
- */
-const SOLAR_TEMPERATURE_K = 5772
-
 const SPECTRAL_TEMPERATURE_RANGES: Record<string, [number, number]> = {
   O: [40000, 30000],
   B: [30000, 10000],
@@ -49,12 +43,20 @@ export function estimateStarTemperatureK(colorIndexBv: number | null, spectralTy
  * Derives the radius in solar radii from luminosity and temperature via
  * Stefan-Boltzmann: R/Rsun = sqrt(L/Lsun) * (Tsun / T)^2.
  */
-export function estimateStarRadiusSolar(luminositySolar: number | null, temperatureK: number | null): number | null {
-  if (luminositySolar == null || luminositySolar <= 0 || temperatureK == null || temperatureK <= 0) {
+export function estimateStarRadiusSolar(
+  luminositySolar: number | null,
+  temperatureK: number | null,
+  sunTemperatureK: number | null
+): number | null {
+  if (
+    luminositySolar == null || luminositySolar <= 0
+    || temperatureK == null || temperatureK <= 0
+    || sunTemperatureK == null || sunTemperatureK <= 0
+  ) {
     return null
   }
 
-  return Math.sqrt(luminositySolar) * (SOLAR_TEMPERATURE_K / temperatureK) ** 2
+  return Math.sqrt(luminositySolar) * (sunTemperatureK / temperatureK) ** 2
 }
 
 export function isMainSequence(spectralType: string | null): boolean {

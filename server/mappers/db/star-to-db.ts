@@ -61,6 +61,13 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
     bom: true
   }))
 
+  /**
+   * HYG lists the Sun (id 0) first, so its estimated temperature is known
+   * before any other star and serves as the Stefan-Boltzmann reference
+   * instead of a hardcoded constant.
+   */
+  let sunTemperatureK: number | null = null
+
   for await (const rawRecord of parser) {
     const record = rawRecord as Record<string, string>
     const column = (name: string): string => record[name] ?? ''
@@ -112,6 +119,10 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
     const temperatureK = estimateStarTemperatureK(colorIndexBv, spectralType)
     const rawDistance = parseOptionalNumber(column('dist'))
 
+    if (isSun) {
+      sunTemperatureK = temperatureK
+    }
+
     yield {
       object: {
         slug,
@@ -139,7 +150,7 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
         spectralType,
         colorIndexBv,
         temperatureK,
-        radiusSolar: estimateStarRadiusSolar(luminositySolar, temperatureK),
+        radiusSolar: estimateStarRadiusSolar(luminositySolar, temperatureK, sunTemperatureK),
         massSolar: estimateStarMassSolar(luminositySolar, spectralType),
         variableDesignation: parseOptionalText(column('var')),
         varMinMag: parseOptionalNumber(column('var_min')),
