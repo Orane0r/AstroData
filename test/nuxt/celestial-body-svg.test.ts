@@ -30,7 +30,7 @@ function mountIrregular(seed: number) {
       color: '#94a3b8',
       secondaryColor: '#0f172a',
       seed,
-      hasRings: true
+      rings: { outerRatio: 2, widthRatio: 1 }
     }
   })
 }
@@ -92,10 +92,8 @@ describe('CelestialBodySvg', () => {
         color: '#d9a066',
         secondaryColor: '#8b5e3c',
         seed: 1,
-        hasRings: true,
         ringColor: '#cbd5e1',
-        ringOuterRatio: 8.3,
-        ringWidthRatio: 7.2
+        rings: { outerRatio: 8.3, widthRatio: 7.2 }
       }
     })
 
@@ -118,10 +116,8 @@ describe('CelestialBodySvg', () => {
         color: '#d9a066',
         secondaryColor: '#8b5e3c',
         seed: 1,
-        hasRings: true,
         ringColor: '#cbd5e1',
-        ringOuterRatio: 2,
-        ringWidthRatio: 0.5
+        rings: { outerRatio: 2, widthRatio: 0.5 }
       }
     })
 

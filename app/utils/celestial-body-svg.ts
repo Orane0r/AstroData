@@ -2,17 +2,19 @@ import type { CelestialBody, PlanetRing } from '~~/shared/types/db'
 
 import { seededRandom } from './seeded-random'
 
+// TODO revoir le code et si c'est possible de faire du refactoring/de mettre les méthodes mathématiques dans un même fichier
+
 export type CelestialBodySvgType = 'star' | 'terrestrial' | 'gas' | 'irregular'
 
-// TODO revoir le code et si c'est possible de faire du refactoring/de mettre les méthodes mathématiques dans un même fichier
 export type CelestialBodySvgProps = {
   type: CelestialBodySvgType
-  color: string
-  secondaryColor: string
-  seed: number
-  hasRings: boolean
-  ringOuterRatio?: number
-  ringWidthRatio?: number
+  color?: string
+  secondaryColor?: string
+  seed?: number
+  rings?: {
+    outerRatio: number
+    widthRatio: number
+  }
 }
 
 /**
@@ -48,7 +50,7 @@ export function getCelestialBodySvgProps(
     rings?: Pick<PlanetRing, 'innerRadiusKm' | 'outerRadiusKm'>[]
   }
 ): CelestialBodySvgProps {
-  const { slug, type: bodyType, meanRadiusKm, rings } = body
+  const { slug, type: bodyType, meanRadiusKm, rings: ringRows } = body
   let type: CelestialBodySvgType = 'terrestrial'
   if (bodyType === 'Star') {
     type = 'star'
@@ -69,20 +71,20 @@ export function getCelestialBodySvgProps(
     : { color: '#94a3b8', secondaryColor: '#0f172a' }
   const seed = [...slug].reduce((sum, char) => sum + char.codePointAt(0)!, 0)
 
-  let hasRings = false
-  let ringOuterRatio: number | undefined
-  let ringWidthRatio: number | undefined
+  let rings: CelestialBodySvgProps['rings']
 
-  if (rings?.length) {
-    const innerKm = Math.min(...rings.map(ring => ring.innerRadiusKm))
-    const outerKm = Math.max(...rings.map(ring => ring.outerRadiusKm))
-    hasRings = true
-    ringOuterRatio = meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3
-    ringWidthRatio = meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
+  if (ringRows?.length) {
+    const innerKm = Math.min(...ringRows.map(ring => ring.innerRadiusKm))
+    const outerKm = Math.max(...ringRows.map(ring => ring.outerRadiusKm))
+    rings = {
+      outerRatio: meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3,
+      widthRatio: meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
+    }
   } else if (type === 'gas' && seededRandom(seed, 97) < RANDOM_GAS_RING_CHANCE) {
-    hasRings = true
-    ringOuterRatio = 1.8 + seededRandom(seed, 101) * 6
-    ringWidthRatio = 0.3 + seededRandom(seed, 103) * 2.2
+    rings = {
+      outerRatio: 1.8 + seededRandom(seed, 101) * 6,
+      widthRatio: 0.3 + seededRandom(seed, 103) * 2.2
+    }
   }
 
   return {
@@ -90,8 +92,6 @@ export function getCelestialBodySvgProps(
     color: palette.color,
     secondaryColor: palette.secondaryColor,
     seed,
-    hasRings,
-    ringOuterRatio,
-    ringWidthRatio
+    rings
   }
 }

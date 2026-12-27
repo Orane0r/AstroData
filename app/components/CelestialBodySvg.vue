@@ -1,19 +1,13 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import type { CelestialBodySvgProps } from '~/utils/celestial-body-svg'
 import { seededRandom } from '~/utils/seeded-random'
 
 // TODO revoir le code et nettoyer si possible
-interface Props {
-  type: 'star' | 'terrestrial' | 'gas' | 'irregular'
-  color?: string
-  secondaryColor?: string
-  seed?: number
+interface Props extends CelestialBodySvgProps {
   luminosity?: number
-  hasRings?: boolean
   ringColor?: string
   hasShadow?: boolean
-  ringOuterRatio?: number
-  ringWidthRatio?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -21,7 +15,6 @@ const props = withDefaults(defineProps<Props>(), {
   secondaryColor: '#0f172a',
   seed: 1,
   luminosity: 0.8,
-  hasRings: false,
   ringColor: '#cbd5e1',
   hasShadow: true
 })
@@ -122,9 +115,13 @@ const bands = computed(() => {
 /**
  * Elliptical ring band split into back and front halves so the body sits between them.
  */
-const rings = computed(() => {
-  const outerRatio = Math.min(Math.max(props.ringOuterRatio ?? 1.8 + random(41) * 2.4, 1.4), 8.3)
-  const widthRatio = Math.min(Math.max(props.ringWidthRatio ?? 0.4 + random(42) * 1.2, 0), 7.2)
+const ringGeometry = computed(() => {
+  if (!props.rings) {
+    return null
+  }
+
+  const outerRatio = Math.min(Math.max(props.rings.outerRatio, 1.4), 8.3)
+  const widthRatio = Math.min(Math.max(props.rings.widthRatio, 0), 7.2)
   const bandWidth = 2 + widthRatio * 2.4
   const outerRx = Math.min(53 + outerRatio + bandWidth, 79)
   const innerRx = outerRx - bandWidth
@@ -201,11 +198,11 @@ const starGlowStyle = computed(() => {
 
       <!-- 2. BACK OF THE RING: upper half, behind the body -->
       <g
-        v-if="hasRings && type !== 'star' && type !== 'irregular'"
+        v-if="ringGeometry && type !== 'star' && type !== 'irregular'"
         transform="rotate(-22 50 50)"
       >
         <path
-          :d="rings.back"
+          :d="ringGeometry.back"
           :fill="ringColor"
           class="opacity-70"
         />
@@ -269,11 +266,11 @@ const starGlowStyle = computed(() => {
 
       <!-- 7. FRONT OF THE RING: lower half, in front of the body -->
       <g
-        v-if="hasRings && type !== 'star' && type !== 'irregular'"
+        v-if="ringGeometry && type !== 'star' && type !== 'irregular'"
         transform="rotate(-22 50 50)"
       >
         <path
-          :d="rings.front"
+          :d="ringGeometry.front"
           :fill="ringColor"
           class="opacity-90"
         />
