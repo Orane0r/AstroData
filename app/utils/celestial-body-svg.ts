@@ -1,4 +1,5 @@
 import type { CelestialBody, PlanetRing } from '~~/shared/types/db'
+
 import { seededRandom } from './seeded-random'
 
 export type CelestialBodySvgType = 'star' | 'terrestrial' | 'gas' | 'irregular'
@@ -66,7 +67,7 @@ export function getCelestialBodySvgProps(
     ?? bodyType === 'Star'
     ? { color: '#f59e0b', secondaryColor: '#f97316' }
     : { color: '#94a3b8', secondaryColor: '#0f172a' }
-  const seed = [...slug].reduce((sum, char) => sum + char.charCodeAt(0), 0)
+  const seed = [...slug].reduce((sum, char) => sum + char.codePointAt(0)!, 0)
 
   let hasRings = false
   let ringOuterRatio: number | undefined
