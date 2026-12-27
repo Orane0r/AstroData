@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { seededRandom } from '~/utils/seeded-random'
 
 // TODO revoir le code et nettoyer si possible
 interface Props {
@@ -31,12 +32,9 @@ const props = withDefaults(defineProps<Props>(), {
 const uid = useId()
 
 /**
- * Simple pseudo-random generator seeded so a body keeps the same appearance.
+ * Pseudo-random generator seeded so a body keeps the same appearance.
  */
-const seededRandom = (offset: number) => {
-  const x = Math.sin(props.seed * 12.9898 + offset * 78.233) * 43758.5453
-  return x - Math.floor(x)
-}
+const random = (offset: number) => seededRandom(props.seed, offset)
 
 /**
  * Organic rounded outline for irregular bodies (asteroids and small moons).
@@ -50,7 +48,7 @@ const irregularPath = computed(() => {
   const cornerRatio = 0.22
   const points = Array.from({ length: vertices }, (_, i) => {
     const angle = (i / vertices) * Math.PI * 2
-    const variance = 0.72 + seededRandom(i * 15 + 7) * 0.33
+    const variance = 0.72 + random(i * 15 + 7) * 0.33
     const radius = baseRadius * variance
     return { x: 50 + Math.cos(angle) * radius, y: 50 + Math.sin(angle) * radius }
   })
@@ -77,18 +75,18 @@ const craters = computed(() => {
     return []
   }
   const count = props.type === 'irregular'
-    ? Math.floor(seededRandom(1) * 5) + 8
-    : Math.floor(seededRandom(1) * 9) + 14
-  const startAngle = seededRandom(2) * Math.PI * 2
+    ? Math.floor(random(1) * 5) + 8
+    : Math.floor(random(1) * 9) + 14
+  const startAngle = random(2) * Math.PI * 2
   const goldenAngle = Math.PI * (3 - Math.sqrt(5))
   return Array.from({ length: count }, (_, i) => {
     // Golden angle spreads craters over the whole disc, edges included
-    const angle = startAngle + i * goldenAngle + (seededRandom(i * 5 + 3) - 0.5) * 0.6
-    const distance = Math.sqrt((i + 0.5) / count) * 41 + (seededRandom(i * 5 + 4) - 0.5) * 2
+    const angle = startAngle + i * goldenAngle + (random(i * 5 + 3) - 0.5) * 0.6
+    const distance = Math.sqrt((i + 0.5) / count) * 41 + (random(i * 5 + 4) - 0.5) * 2
     return {
       cx: 50 + Math.cos(angle) * distance,
       cy: 50 + Math.sin(angle) * distance,
-      r: 1.5 + seededRandom(i * 5 + 5) ** 1.5 * 6
+      r: 1.5 + random(i * 5 + 5) ** 1.5 * 6
     }
   })
 })
@@ -100,14 +98,14 @@ const bands = computed(() => {
   if (props.type !== 'gas') {
     return []
   }
-  const count = Math.floor(seededRandom(5) * 4) + 4
+  const count = Math.floor(random(5) * 4) + 4
   return Array.from({ length: count }, (_, i) => {
     const y = (100 / count) * i
-    const height = (100 / count) * (0.4 + seededRandom(i * 20) * 0.5)
-    const opacity = 0.15 + seededRandom(i * 30) * 0.25
-    const amplitude = 0.6 + seededRandom(i * 7 + 11) * 1.2
-    const cycles = 1.5 + seededRandom(i * 9 + 13) * 1.5
-    const phase = seededRandom(i * 11 + 17) * Math.PI * 2
+    const height = (100 / count) * (0.4 + random(i * 20) * 0.5)
+    const opacity = 0.15 + random(i * 30) * 0.25
+    const amplitude = 0.6 + random(i * 7 + 11) * 1.2
+    const cycles = 1.5 + random(i * 9 + 13) * 1.5
+    const phase = random(i * 11 + 17) * Math.PI * 2
     function wave(x: number) {
       return Math.sin((x / 100) * Math.PI * 2 * cycles + phase) * amplitude
     }
@@ -125,12 +123,12 @@ const bands = computed(() => {
  * Elliptical ring band split into back and front halves so the body sits between them.
  */
 const rings = computed(() => {
-  const outerRatio = Math.min(Math.max(props.ringOuterRatio ?? 1.8 + seededRandom(41) * 2.4, 1.4), 8.3)
-  const widthRatio = Math.min(Math.max(props.ringWidthRatio ?? 0.4 + seededRandom(42) * 1.2, 0), 7.2)
+  const outerRatio = Math.min(Math.max(props.ringOuterRatio ?? 1.8 + random(41) * 2.4, 1.4), 8.3)
+  const widthRatio = Math.min(Math.max(props.ringWidthRatio ?? 0.4 + random(42) * 1.2, 0), 7.2)
   const bandWidth = 2 + widthRatio * 2.4
   const outerRx = Math.min(53 + outerRatio + bandWidth, 79)
   const innerRx = outerRx - bandWidth
-  const outerRy = 12 + seededRandom(43) * 3 + (outerRx - 50) * 0.08
+  const outerRy = 12 + random(43) * 3 + (outerRx - 50) * 0.08
   const innerRy = outerRy * (innerRx / outerRx)
   const outerR = `${outerRx.toFixed(1)} ${outerRy.toFixed(1)}`
   const innerR = `${innerRx.toFixed(1)} ${innerRy.toFixed(1)}`

@@ -1,4 +1,5 @@
 import type { CelestialBody, PlanetRing } from '~~/shared/types/db'
+import { seededRandom } from './seeded-random'
 
 export type CelestialBodySvgType = 'star' | 'terrestrial' | 'gas' | 'irregular'
 
@@ -22,6 +23,9 @@ const IRREGULAR_MOON_MAX_RADIUS = 300
 const GAS_GIANT_MIN_RADIUS_KM = 10_000
 const RANDOM_GAS_RING_CHANCE = 0.33
 
+/**
+ * Hard coded colors for solar system planets and sun because we actually know how they look like.
+ */
 const CELESTIAL_PALETTE: Record<string, { color: string, secondaryColor: string }> = {
   sun: { color: '#f59e0b', secondaryColor: '#f97316' },
   mercury: { color: '#9ca3af', secondaryColor: '#4b5563' },
@@ -32,11 +36,6 @@ const CELESTIAL_PALETTE: Record<string, { color: string, secondaryColor: string 
   saturn: { color: '#e3c28b', secondaryColor: '#a16207' },
   uranus: { color: '#7dd3fc', secondaryColor: '#38bdf8' },
   neptune: { color: '#3b82f6', secondaryColor: '#1d4ed8' }
-}
-
-function seededRandom(seed: number, offset: number) {
-  const x = Math.sin(seed * 12.9898 + offset * 78.233) * 43758.5453
-  return x - Math.floor(x)
 }
 
 /**
