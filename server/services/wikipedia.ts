@@ -1,3 +1,4 @@
+import type { WikipediaDescription } from '~~/shared/types/api'
 import type { WikipediaPageSummaryApi } from '../types/wikipedia-page-summary'
 
 const FALLBACK_LANG = 'en'
@@ -63,11 +64,10 @@ export async function fetchWikipediaImageUrl(
  * @param url English Wikipedia URL of the page.
  * @param lang Wanted language (ISO 639-1 code).
  */
-// TODO créer une interface pour le retour et typer le retour de l'api qui appelle cette fonction
 export async function fetchWikipediaDescription(
   url: string,
   lang: string
-): Promise<{ lang: string, extract: string } | null> {
+): Promise<WikipediaDescription | null> {
   const title = getPageTitle(url)
 
   if (lang !== FALLBACK_LANG) {

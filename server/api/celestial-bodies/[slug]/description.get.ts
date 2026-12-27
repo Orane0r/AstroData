@@ -1,3 +1,4 @@
+import type { WikipediaDescription } from '~~/shared/types/api'
 import { catalogObjects } from 'hub:db:schema'
 import { db } from 'hub:db'
 import { eq } from 'drizzle-orm'
@@ -8,7 +9,7 @@ const querySchema = z.object({
   lang: z.string().regex(/^[a-z]{2,3}$/)
 })
 
-export default defineCachedEventHandler(async (event) => {
+export default defineCachedEventHandler(async (event): Promise<WikipediaDescription | null> => {
   const slug = getRouterParam(event, 'slug')
   const { lang } = await getValidatedQuery(event, querySchema.parse)
 

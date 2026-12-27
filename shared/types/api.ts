@@ -39,3 +39,8 @@ type Image = {
   height: number
   width: number
 }
+
+export type WikipediaDescription = {
+  lang: string
+  extract: string
+}
