@@ -6,6 +6,7 @@
 
 import '@libsql/client'
 import { fileURLToPath } from 'node:url'
+import { DEFAULT_I18N_LOCALE, I18N_LOCALE_CODES, I18N_LOCALES } from './shared/constants/locales'
 
 export default defineNuxtConfig({
   modules: [
@@ -88,28 +89,16 @@ export default defineNuxtConfig({
   },
 
   i18n: {
-    defaultLocale: 'fr',
+    defaultLocale: DEFAULT_I18N_LOCALE,
     detectBrowserLanguage: {
       useCookie: true,
       cookieKey: 'i18n_redirected',
       redirectOn: 'root'
     },
-    locales: [
-      {
-        code: 'en',
-        language: 'en-US',
-        name: 'English',
-        file: 'en.json'
-      },
-      {
-        code: 'fr',
-        language: 'fr-FR',
-        name: 'Français',
-        file: 'fr.json'
-      }
-    ],
+    locales: I18N_LOCALE_CODES.map(code => ({ code, ...I18N_LOCALES[code] })),
     experimental: {
-      typedOptionsAndMessages: 'default'
+      typedOptionsAndMessages: 'default',
+      localeDetector: 'localeDetector.ts'
     }
   }
 })

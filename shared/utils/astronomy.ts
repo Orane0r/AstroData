@@ -1,4 +1,6 @@
 // TODO revoir le code
+
+// TODO déplacer dans un fichier de constantes
 const SPECTRAL_TEMPERATURE_RANGES: Record<string, [number, number]> = {
   O: [40000, 30000],
   B: [30000, 10000],

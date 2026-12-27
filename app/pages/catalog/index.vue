@@ -18,7 +18,7 @@ const UAvatar = resolveComponent('UAvatar')
 const ScientificNotation = resolveComponent('ScientificNotation')
 const CelestialBodySvg = resolveComponent('CelestialBodySvg')
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const BODY_TYPE_CONFIG = useBodyTypeConfig()
 const UNIT_CONFIG = useUnitConfig()
 
@@ -40,9 +40,16 @@ const {
     types: selectedTypes,
     search: debouncedSearch,
     sortBy,
-    sortOrder
+    sortOrder,
+    locale
   },
-  watch: [selectedTypes, debouncedSearch, sortBy, sortOrder]
+  watch: [
+    selectedTypes,
+    debouncedSearch,
+    sortBy,
+    sortOrder,
+    locale
+  ]
 })
 
 const bodies = computed(() => bodiesResult.value?.data ?? [])

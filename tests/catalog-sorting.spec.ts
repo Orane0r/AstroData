@@ -88,6 +88,9 @@ test('returns 400 for an invalid sortBy or sortOrder', async ({ request }) => {
 
   const badOrder = await request.get('/api/celestial-bodies?sortBy=name&sortOrder=sideways')
   expect(badOrder.status()).toBe(400)
+
+  const badLocale = await request.get('/api/celestial-bodies?locale=xx')
+  expect(badLocale.status()).toBe(400)
 })
 
 test('sorts stars and solar system bodies on the same scale, nulls last', async ({ request }) => {
@@ -105,6 +108,19 @@ test('sorts stars and solar system bodies on the same scale, nulls last', async 
     // Stars have no volume: null values must stay last in both directions.
     expect(await fetchSortedSlugs(request, 'sortBy=volume&sortOrder=asc')).toEqual([PLANET_SLUG, STAR_SLUG])
     expect(await fetchSortedSlugs(request, 'sortBy=volume&sortOrder=desc')).toEqual([PLANET_SLUG, STAR_SLUG])
+  } finally {
+    await cleanupSortFixtures()
+  }
+})
+
+test('sorts type by the localized label, ignoring accents', async ({ request }) => {
+  await cleanupSortFixtures()
+  await insertSortFixtures()
+
+  try {
+    // FR: "Planète" > "Étoile" (accent ignored). EN: "Star" > "Planet".
+    expect(await fetchSortedSlugs(request, 'sortBy=type&sortOrder=desc&locale=fr')).toEqual([PLANET_SLUG, STAR_SLUG])
+    expect(await fetchSortedSlugs(request, 'sortBy=type&sortOrder=desc&locale=en')).toEqual([STAR_SLUG, PLANET_SLUG])
   } finally {
     await cleanupSortFixtures()
   }

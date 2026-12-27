@@ -1,14 +1,18 @@
+import type { H3Event } from 'h3'
 import type { SQL } from 'drizzle-orm'
 import { and, asc, count, desc, eq, inArray, like, sql } from 'drizzle-orm'
 
 import { CATALOG_SORT_COLUMNS, type CatalogSortColumn } from '~~/shared/constants/catalog'
 import { CELESTIAL_BODY_TYPES } from '~~/shared/constants/db'
+import { DEFAULT_I18N_LOCALE, I18N_LOCALE_CODES } from '~~/shared/constants/locales'
 import type { SortOrder } from '~~/shared/constants/sorting'
 import { PAGINATION_QUERY_SCHEMA, createSortingQuerySchema } from '~~/server/utils/schemas'
 import type { CelestialBodyDetail, PaginatedApiResult } from '~~/shared/types/api'
 import type { PlanetRing } from '~~/shared/types/db'
 import { mapCatalogRowToDetail, type CatalogRow } from '~~/server/mappers/api/catalog-object-to-api'
-import { SQL_ORDER_BODY_TYPE } from '~~/server/utils/sql'
+import { localizedBodyTypeRanks } from '~~/server/utils/body-type-sort'
+import { detectLocale } from '~~/i18n/localeDetector'
+import { SQL_ORDER_BODY_TYPE, sqlBodyTypeOrder } from '~~/server/utils/sql'
 import { catalogObjects, planetRings, solarSystemBodies, stars } from '~~/server/db/schema'
 import { transformIntoArray } from '~~/server/utils/transform'
 import z from 'zod'
@@ -20,7 +24,8 @@ const querySchema = z.object({
     val => transformIntoArray(val),
     z.array(z.enum(CELESTIAL_BODY_TYPES)).optional()
   ),
-  search: z.coerce.string().toLowerCase().optional()
+  search: z.coerce.string().toLowerCase().optional(),
+  locale: z.enum(I18N_LOCALE_CODES).optional()
 })
 
 /**
@@ -47,11 +52,10 @@ const sunValues = db
  */
 const SORT_COLUMNS = {
   name: catalogObjects.name,
-  type: catalogObjects.type,
   radius: sql<number>`COALESCE(${solarSystemBodies.meanRadiusKm}, ${stars.radiusSolar} * ${sunValues.radiusKm})`,
   volume: solarSystemBodies.volumeKm3,
   mass: sql<number>`COALESCE(${solarSystemBodies.massKg}, ${stars.massSolar} * ${sunValues.massKg})`
-} satisfies Record<CatalogSortColumn, unknown>
+} satisfies Record<Exclude<CatalogSortColumn, 'type'>, unknown>
 
 const NUMERIC_SORT_COLUMNS = new Set<CatalogSortColumn>(['radius', 'volume', 'mass'])
 
@@ -60,11 +64,12 @@ const NUMERIC_SORT_COLUMNS = new Set<CatalogSortColumn>(['radius', 'volume', 'ma
  *
  * Without `sortBy`, keeps the legacy default order: body type, semimajor axis, then name. With an explicit sort, null values in numeric columns stay last in both directions, and ties are broken by name (unless sorting by name) then id so pagination stays deterministic.
  *
+ * @param event Request event, used to resolve the locale for `type` sorting.
  * @param sortBy Column to sort by, or undefined for the default order.
  * @param sortOrder Sort direction, defaults to ascending.
  * @returns Expressions to spread into the query's `.orderBy(...)`.
  */
-function getOrderBy(sortBy?: CatalogSortColumn, sortOrder: SortOrder = 'asc') {
+async function getOrderBy(event: H3Event, sortBy: CatalogSortColumn | undefined, sortOrder: SortOrder = 'asc') {
   if (!sortBy) {
     return [
       SQL_ORDER_BODY_TYPE,
@@ -73,7 +78,12 @@ function getOrderBy(sortBy?: CatalogSortColumn, sortOrder: SortOrder = 'asc') {
     ]
   }
 
-  const expression = SORT_COLUMNS[sortBy]
+  const expression = sortBy === 'type'
+    ? sqlBodyTypeOrder(localizedBodyTypeRanks(
+        await useTranslation(event),
+        detectLocale(event, DEFAULT_I18N_LOCALE)
+      ))
+    : SORT_COLUMNS[sortBy]
   const direction = sortOrder === 'desc' ? desc : asc
   const orderBy: SQL[] = []
 
@@ -112,7 +122,7 @@ export default defineEventHandler(async (event): Promise<PaginatedApiResult<Cele
       .leftJoin(stars, eq(stars.objectId, catalogObjects.id))
       .crossJoin(sunValues)
       .where(whereClause)
-      .orderBy(...getOrderBy(sortBy, sortOrder))
+      .orderBy(...(await getOrderBy(event, sortBy, sortOrder)))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
     db.select({ total: count() }).from(catalogObjects).where(whereClause)

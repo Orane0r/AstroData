@@ -1,5 +1,5 @@
 import { BODY_TYPE_ICONS } from '~/constants/icons'
-import { CELESTIAL_BODY_TYPE_ORDER } from '~~/shared/constants/db'
+import { BODY_TYPE_MESSAGE_KEYS, CELESTIAL_BODY_TYPE_ORDER } from '~~/shared/constants/db'
 import type { CelestialBodyType } from '~~/shared/types/db'
 import type { Color } from '~/types/color'
 import { Unit } from '~~/shared/types/unit'
@@ -23,43 +23,43 @@ export function useBodyTypeConfig(): BodyTypeConfig {
 
   return {
     'Planet': {
-      label: t('body_types.planet'),
-      pluralLabel: t('body_types.plural.planet'),
+      label: t(BODY_TYPE_MESSAGE_KEYS.Planet.label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS.Planet.plural),
       color: 'primary',
       icon: BODY_TYPE_ICONS.planet,
       order: CELESTIAL_BODY_TYPE_ORDER.Planet
     },
     'Moon': {
-      label: t('body_types.moon'),
-      pluralLabel: t('body_types.plural.moon'),
+      label: t(BODY_TYPE_MESSAGE_KEYS.Moon.label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS.Moon.plural),
       color: 'rock',
       icon: BODY_TYPE_ICONS.moon,
       order: CELESTIAL_BODY_TYPE_ORDER.Moon
     },
     'Asteroid': {
-      label: t('body_types.asteroid'),
-      pluralLabel: t('body_types.plural.asteroid'),
+      label: t(BODY_TYPE_MESSAGE_KEYS.Asteroid.label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS.Asteroid.plural),
       color: 'rock',
       icon: BODY_TYPE_ICONS.asteroid,
       order: CELESTIAL_BODY_TYPE_ORDER.Asteroid
     },
     'Comet': {
-      label: t('body_types.comet'),
-      pluralLabel: t('body_types.plural.comet'),
+      label: t(BODY_TYPE_MESSAGE_KEYS.Comet.label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS.Comet.plural),
       color: 'stardust',
       icon: BODY_TYPE_ICONS.comet,
       order: CELESTIAL_BODY_TYPE_ORDER.Comet
     },
     'Dwarf planet': {
-      label: t('body_types.dwarf_planet'),
-      pluralLabel: t('body_types.plural.dwarf_planet'),
+      label: t(BODY_TYPE_MESSAGE_KEYS['Dwarf planet'].label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS['Dwarf planet'].plural),
       color: 'earth',
       icon: BODY_TYPE_ICONS.dwarfPlanet,
       order: CELESTIAL_BODY_TYPE_ORDER['Dwarf planet']
     },
     'Star': {
-      label: t('body_types.star'),
-      pluralLabel: t('body_types.plural.star'),
+      label: t(BODY_TYPE_MESSAGE_KEYS.Star.label),
+      pluralLabel: t(BODY_TYPE_MESSAGE_KEYS.Star.plural),
       color: 'star',
       icon: BODY_TYPE_ICONS.star,
       order: CELESTIAL_BODY_TYPE_ORDER.Star
