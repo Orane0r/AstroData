@@ -12,6 +12,32 @@ export type MappedStar = {
   star: Omit<NewStar, 'objectId'>
 }
 
+const STAR_CSV_COLUMNS = {
+  hygId: 'id',
+  proper: 'proper',
+  hip: 'hip',
+  hd: 'hd',
+  hr: 'hr',
+  gliese: 'gl',
+  spectralType: 'spect',
+  colorIndexBv: 'ci',
+  luminositySolar: 'lum',
+  distancePc: 'dist',
+  bayer: 'bayer',
+  flamsteed: 'flam',
+  constellation: 'con',
+  raDeg: 'ra',
+  decDeg: 'dec',
+  pmRaMasYr: 'pmra',
+  pmDecMasYr: 'pmdec',
+  radialVelocityKmS: 'rv',
+  apparentMag: 'mag',
+  absoluteMag: 'absmag',
+  variableDesignation: 'var',
+  varMinMag: 'var_min',
+  varMaxMag: 'var_max'
+} as const
+
 export function countStarsCsvRows(csv: string): number {
   return Math.max(csv.split(/\r?\n/).filter(line => line.trim() !== '').length - 1, 0)
 }
@@ -98,17 +124,17 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
     const record = rawRecord as Record<string, string>
     const column = (name: string): string => record[name] ?? ''
 
-    const hygId = parseOptionalInt(column('id'))
+    const hygId = parseOptionalInt(column(STAR_CSV_COLUMNS.hygId))
     if (hygId == null) {
       continue
     }
 
     const isSun = hygId === 0
-    const proper = parseOptionalText(column('proper'))
-    const hip = parseOptionalInt(column('hip'))
-    const hd = parseOptionalInt(column('hd'))
-    const hr = parseOptionalInt(column('hr'))
-    const gliese = parseOptionalText(column('gl'))
+    const proper = parseOptionalText(column(STAR_CSV_COLUMNS.proper))
+    const hip = parseOptionalInt(column(STAR_CSV_COLUMNS.hip))
+    const hd = parseOptionalInt(column(STAR_CSV_COLUMNS.hd))
+    const hr = parseOptionalInt(column(STAR_CSV_COLUMNS.hr))
+    const gliese = parseOptionalText(column(STAR_CSV_COLUMNS.gliese))
 
     const { name, baseSlug } = isSun
       ? { name: 'Sun', baseSlug: 'sun' }
@@ -121,11 +147,11 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
           suffix: 'star',
           fallback: 'star'
         })
-    const spectralType = parseOptionalText(column('spect'))
-    const colorIndexBv = parseOptionalNumber(column('ci'))
-    const luminositySolar = parseRequiredNumber(column('lum'))
+    const spectralType = parseOptionalText(column(STAR_CSV_COLUMNS.spectralType))
+    const colorIndexBv = parseOptionalNumber(column(STAR_CSV_COLUMNS.colorIndexBv))
+    const luminositySolar = parseRequiredNumber(column(STAR_CSV_COLUMNS.luminositySolar))
     const temperatureK = estimateStarTemperatureK(colorIndexBv, spectralType)
-    const rawDistance = parseOptionalNumber(column('dist'))
+    const rawDistance = parseOptionalNumber(column(STAR_CSV_COLUMNS.distancePc))
 
     if (isSun) {
       sunTemperatureK = temperatureK
@@ -143,26 +169,26 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
         hd,
         hr,
         gliese,
-        bayer: parseOptionalText(column('bayer')),
-        flamsteed: parseOptionalInt(column('flam')),
-        constellation: parseOptionalText(column('con')),
-        raDeg: parseRequiredNumber(column('ra')),
-        decDeg: parseRequiredNumber(column('dec')),
+        bayer: parseOptionalText(column(STAR_CSV_COLUMNS.bayer)),
+        flamsteed: parseOptionalInt(column(STAR_CSV_COLUMNS.flamsteed)),
+        constellation: parseOptionalText(column(STAR_CSV_COLUMNS.constellation)),
+        raDeg: parseRequiredNumber(column(STAR_CSV_COLUMNS.raDeg)),
+        decDeg: parseRequiredNumber(column(STAR_CSV_COLUMNS.decDeg)),
         distancePc: rawDistance != null && rawDistance < 100000 ? rawDistance : null,
-        pmRaMasYr: parseOptionalNumber(column('pmra')),
-        pmDecMasYr: parseOptionalNumber(column('pmdec')),
-        radialVelocityKmS: parseOptionalNumber(column('rv')),
-        apparentMag: parseRequiredNumber(column('mag')),
-        absoluteMag: parseRequiredNumber(column('absmag')),
+        pmRaMasYr: parseOptionalNumber(column(STAR_CSV_COLUMNS.pmRaMasYr)),
+        pmDecMasYr: parseOptionalNumber(column(STAR_CSV_COLUMNS.pmDecMasYr)),
+        radialVelocityKmS: parseOptionalNumber(column(STAR_CSV_COLUMNS.radialVelocityKmS)),
+        apparentMag: parseRequiredNumber(column(STAR_CSV_COLUMNS.apparentMag)),
+        absoluteMag: parseRequiredNumber(column(STAR_CSV_COLUMNS.absoluteMag)),
         luminositySolar,
         spectralType,
         colorIndexBv,
         temperatureK,
         radiusSolar: estimateStarRadiusSolar(luminositySolar, temperatureK, sunTemperatureK),
         massSolar: estimateStarMassSolar(luminositySolar, spectralType),
-        variableDesignation: parseOptionalText(column('var')),
-        varMinMag: parseOptionalNumber(column('var_min')),
-        varMaxMag: parseOptionalNumber(column('var_max'))
+        variableDesignation: parseOptionalText(column(STAR_CSV_COLUMNS.variableDesignation)),
+        varMinMag: parseOptionalNumber(column(STAR_CSV_COLUMNS.varMinMag)),
+        varMaxMag: parseOptionalNumber(column(STAR_CSV_COLUMNS.varMaxMag))
       }
     }
   }
