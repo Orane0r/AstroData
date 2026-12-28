@@ -44,6 +44,32 @@ function parseOptionalText(value: string): string | null {
   return value.trim() === '' ? null : value.trim()
 }
 
+function resolveStarIdentity(
+  hygId: number,
+  proper: string | null,
+  hip: number | null,
+  hd: number | null,
+  hr: number | null,
+  gliese: string | null
+): { name: string, baseSlug: string } {
+  if (proper != null) {
+    return { name: proper, baseSlug: slugify(proper) }
+  }
+  if (hip != null) {
+    return { name: `HIP ${hip}`, baseSlug: `hip-${hip}` }
+  }
+  if (hd != null) {
+    return { name: `HD ${hd}`, baseSlug: `hd-${hd}` }
+  }
+  if (hr != null) {
+    return { name: `HR ${hr}`, baseSlug: `hr-${hr}` }
+  }
+  if (gliese != null) {
+    return { name: `Gliese ${gliese}`, baseSlug: slugify(`gliese-${gliese}`) }
+  }
+  return { name: `HYG ${hygId}`, baseSlug: `hyg-${hygId}` }
+}
+
 /**
  * Streams `stars.csv` rows as database rows. Slugs are generated on the fly
  * and reserved against `usedSlugs` to avoid collisions with existing bodies.
@@ -84,27 +110,9 @@ export async function* mapStarsCsvToDb(csv: string, usedSlugs: Set<string>): Asy
     const hr = parseOptionalInt(column('hr'))
     const gliese = parseOptionalText(column('gl'))
 
-    const name = isSun
-      ? 'Sun'
-      : proper
-        ?? (hip != null ? `HIP ${hip}` : null)
-        ?? (hd != null ? `HD ${hd}` : null)
-        ?? (hr != null ? `HR ${hr}` : null)
-        ?? (gliese != null ? `Gliese ${gliese}` : `HYG ${hygId}`)
-
-    const baseSlug = isSun
-      ? 'sun'
-      : proper
-        ? slugify(proper)
-        : hip != null
-          ? `hip-${hip}`
-          : hd != null
-            ? `hd-${hd}`
-            : hr != null
-              ? `hr-${hr}`
-              : gliese
-                ? slugify(`gliese-${gliese}`)
-                : `hyg-${hygId}`
+    const { name, baseSlug } = isSun
+      ? { name: 'Sun', baseSlug: 'sun' }
+      : resolveStarIdentity(hygId, proper, hip, hd, hr, gliese)
 
     // Force the 'sun' slug because it's inserted in both solar_system_bodies and stars tables
     const slug = isSun
