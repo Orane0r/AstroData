@@ -76,9 +76,9 @@ describe('getCelestialBodySvgProps', () => {
       { innerRadiusKm: 91975, outerRadiusKm: 480000 }
     ]))
 
-    expect(props.hasRings).toBe(true)
-    expect(props.ringOuterRatio).toBeCloseTo(480000 / 58232)
-    expect(props.ringWidthRatio).toBeCloseTo((480000 - 66900) / 58232)
+    expect(props.rings).toBeDefined()
+    expect(props.rings?.outerRatio).toBeCloseTo(480000 / 58232)
+    expect(props.rings?.widthRatio).toBeCloseTo((480000 - 66900) / 58232)
   })
 
   it('gives a deterministic pseudo-random set of rings to a ringless gas giant', () => {
@@ -87,18 +87,16 @@ describe('getCelestialBodySvgProps', () => {
       return { slug, props: getCelestialBodySvgProps(body(slug, 'Planet', 60000)) }
     })
 
-    expect(new Set(candidates.map(({ props }) => props.hasRings))).toEqual(new Set([true, false]))
+    expect(new Set(candidates.map(({ props }) => Boolean(props.rings)))).toEqual(new Set([true, false]))
 
-    for (const { slug, props } of candidates.filter(({ props }) => props.hasRings)) {
+    for (const { slug, props } of candidates.filter(({ props }) => props.rings)) {
       const repeated = getCelestialBodySvgProps(body(slug, 'Planet', 60000))
 
-      expect(repeated.hasRings).toBe(true)
-      expect(repeated.ringOuterRatio).toBe(props.ringOuterRatio)
-      expect(repeated.ringWidthRatio).toBe(props.ringWidthRatio)
-      expect(props.ringOuterRatio).toBeGreaterThanOrEqual(1.8)
-      expect(props.ringOuterRatio).toBeLessThanOrEqual(7.8)
-      expect(props.ringWidthRatio).toBeGreaterThanOrEqual(0.3)
-      expect(props.ringWidthRatio).toBeLessThanOrEqual(2.5)
+      expect(repeated.rings).toEqual(props.rings)
+      expect(props.rings?.outerRatio).toBeGreaterThanOrEqual(1.8)
+      expect(props.rings?.outerRatio).toBeLessThanOrEqual(7.8)
+      expect(props.rings?.widthRatio).toBeGreaterThanOrEqual(0.3)
+      expect(props.rings?.widthRatio).toBeLessThanOrEqual(2.5)
     }
   })
 
@@ -107,13 +105,11 @@ describe('getCelestialBodySvgProps', () => {
       { innerRadiusKm: 40, outerRadiusKm: 80 }
     ]))
 
-    expect(props.hasRings).toBe(true)
-    expect(props.ringOuterRatio).toBe(3)
-    expect(props.ringWidthRatio).toBe(0.8)
+    expect(props.rings).toEqual({ outerRatio: 3, widthRatio: 0.8 })
   })
 
   it('leaves terrestrial planets without ring data ringless', () => {
-    expect(getCelestialBodySvgProps(body('mars', 'Planet', 3390, [])).hasRings).toBe(false)
-    expect(getCelestialBodySvgProps(body('mars', 'Planet', 3390)).hasRings).toBe(false)
+    expect(getCelestialBodySvgProps(body('mars', 'Planet', 3390, [])).rings).toBeUndefined()
+    expect(getCelestialBodySvgProps(body('mars', 'Planet', 3390)).rings).toBeUndefined()
   })
 })
