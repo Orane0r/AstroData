@@ -2,8 +2,6 @@ import type { CelestialBody, PlanetRing } from '~~/shared/types/db'
 
 import { seededRandom } from './seeded-random'
 
-// TODO revoir le code et si c'est possible de faire du refactoring/de mettre les méthodes mathématiques dans un même fichier
-
 export type CelestialBodySvgType = 'star' | 'terrestrial' | 'gas' | 'irregular'
 
 export type CelestialBodySvgProps = {
@@ -42,6 +40,61 @@ const CELESTIAL_PALETTE: Record<string, { color: string, secondaryColor: string 
 }
 
 /**
+ * Determines the SVG type to display for a celestial body based on its type and radius.
+ * @param bodyType Body type in the catalog.
+ * @param meanRadiusKm Body radius in km.
+ * @returns The SVG type for the celestial body.
+ */
+function getBodySvgType(bodyType: CelestialBodyType, meanRadiusKm: number): CelestialBodySvgType {
+  if (bodyType === 'Star') {
+    return 'star'
+  } else if (
+    meanRadiusKm <= 0
+    || bodyType === 'Asteroid'
+    || bodyType === 'Comet'
+    || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)
+  ) {
+    return 'irregular'
+  } else if (bodyType === 'Planet' && meanRadiusKm > GAS_GIANT_MIN_RADIUS_KM) {
+    return 'gas'
+  }
+
+  return 'terrestrial'
+}
+
+function getBodySvgPalette(slug: string, bodyType: CelestialBodyType): { color: string, secondaryColor: string } {
+  const hardCodedPalette = CELESTIAL_PALETTE[slug]
+  if (hardCodedPalette) {
+    return hardCodedPalette
+  } else if (bodyType === 'Star') {
+    return { color: '#f59e0b', secondaryColor: '#f97316' }
+  } else {
+    return { color: '#94a3b8', secondaryColor: '#0f172a' }
+  }
+}
+
+function getBodySvgRingProps(
+  svgBodyType: CelestialBodySvgType,
+  meanRadiusKm: number,
+  seed: number,
+  rings?: Pick<PlanetRing, 'innerRadiusKm' | 'outerRadiusKm'>[]
+): CelestialBodySvgProps['rings'] | undefined {
+  if (rings?.length) {
+    const innerKm = Math.min(...rings.map(ring => ring.innerRadiusKm))
+    const outerKm = Math.max(...rings.map(ring => ring.outerRadiusKm))
+    return {
+      outerRatio: meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3,
+      widthRatio: meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
+    }
+  } else if (svgBodyType === 'gas' && seededRandom(seed, 97) < RANDOM_GAS_RING_CHANCE) {
+    return {
+      outerRatio: 1.8 + seededRandom(seed, 101) * 6,
+      widthRatio: 0.3 + seededRandom(seed, 103) * 2.2
+    }
+  }
+}
+
+/**
  * Maps a catalog body to the props of its flat SVG model.
  * When no ring data is available, gas giants get pseudo-random rings deterministically.
  */
@@ -51,46 +104,15 @@ export function getCelestialBodySvgProps(
   }
 ): CelestialBodySvgProps {
   const { slug, type: bodyType, meanRadiusKm, rings: ringRows } = body
-  let type: CelestialBodySvgType = 'terrestrial'
-  if (bodyType === 'Star') {
-    type = 'star'
-  } else if (
-    meanRadiusKm <= 0
-    || bodyType === 'Asteroid'
-    || bodyType === 'Comet'
-    || (bodyType === 'Moon' && meanRadiusKm < IRREGULAR_MOON_MAX_RADIUS)
-  ) {
-    type = 'irregular'
-  } else if (bodyType === 'Planet' && meanRadiusKm > GAS_GIANT_MIN_RADIUS_KM) {
-    type = 'gas'
-  }
 
-  const palette = CELESTIAL_PALETTE[slug]
-    ?? bodyType === 'Star'
-    ? { color: '#f59e0b', secondaryColor: '#f97316' }
-    : { color: '#94a3b8', secondaryColor: '#0f172a' }
+  const type = getBodySvgType(bodyType, meanRadiusKm)
+  const palette = getBodySvgPalette(slug, bodyType)
   const seed = [...slug].reduce((sum, char) => sum + char.codePointAt(0)!, 0)
-
-  let rings: CelestialBodySvgProps['rings']
-
-  if (ringRows?.length) {
-    const innerKm = Math.min(...ringRows.map(ring => ring.innerRadiusKm))
-    const outerKm = Math.max(...ringRows.map(ring => ring.outerRadiusKm))
-    rings = {
-      outerRatio: meanRadiusKm > 0 ? outerKm / meanRadiusKm : 3,
-      widthRatio: meanRadiusKm > 0 ? Math.max(outerKm - innerKm, 0) / meanRadiusKm : 0.8
-    }
-  } else if (type === 'gas' && seededRandom(seed, 97) < RANDOM_GAS_RING_CHANCE) {
-    rings = {
-      outerRatio: 1.8 + seededRandom(seed, 101) * 6,
-      widthRatio: 0.3 + seededRandom(seed, 103) * 2.2
-    }
-  }
+  const rings = getBodySvgRingProps(type, meanRadiusKm, seed, ringRows)
 
   return {
     type,
-    color: palette.color,
-    secondaryColor: palette.secondaryColor,
+    ...palette,
     seed,
     rings
   }
