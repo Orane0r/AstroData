@@ -29,14 +29,13 @@ const querySchema = z.object({
 })
 
 /**
- * The Sun row seeded in both `solar_system_bodies` and `stars`. Its km/kg
- * values convert star solar units so both families sort on the same scale
+ * The Sun row seeded in both `solar_system_bodies` and `stars`. Its radius in
+ * km converts star solar units so both families sort on the same scale
  * without hardcoded constants.
  */
 const sunValues = db
   .select({
-    radiusKm: solarSystemBodies.meanRadiusKm,
-    massKg: solarSystemBodies.massKg
+    radiusKm: solarSystemBodies.meanRadiusKm
   })
   .from(solarSystemBodies)
   .innerJoin(catalogObjects, eq(catalogObjects.id, solarSystemBodies.objectId))
@@ -49,15 +48,17 @@ const sunValues = db
  * Example: radius is stored as `meanRadiusKm` in solarSystemBodies and
  * `radiusSolar` for stars. We have to convert the radius of stars into km to
  * sort them together with solar system bodies.
+ * Temperature uses the solar system average, or the star surface temperature
+ * for stars. Stars have no semimajor axis, so distance sorting puts them last.
  */
 const SORT_COLUMNS = {
   name: catalogObjects.name,
   radius: sql<number>`COALESCE(${solarSystemBodies.meanRadiusKm}, ${stars.radiusSolar} * ${sunValues.radiusKm})`,
-  volume: solarSystemBodies.volumeKm3,
-  mass: sql<number>`COALESCE(${solarSystemBodies.massKg}, ${stars.massSolar} * ${sunValues.massKg})`
+  distance: solarSystemBodies.semimajorAxisKm,
+  temperature: sql<number>`COALESCE(${solarSystemBodies.averageTemperatureK}, ${stars.temperatureK})`
 } satisfies Record<Exclude<CatalogSortColumn, 'type'>, unknown>
 
-const NUMERIC_SORT_COLUMNS = new Set<CatalogSortColumn>(['radius', 'volume', 'mass'])
+const NUMERIC_SORT_COLUMNS = new Set<CatalogSortColumn>(['radius', 'distance', 'temperature'])
 
 /**
  * Builds the `ORDER BY` expressions for the paginated catalog list.

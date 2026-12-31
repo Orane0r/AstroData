@@ -56,8 +56,8 @@ async function insertSortFixtures() {
 
     await client.execute({
       sql: `INSERT INTO stars (
-        objectId, hygId, raDeg, decDeg, apparentMag, absoluteMag, luminositySolar, radiusSolar, massSolar
-      ) VALUES (?, ?, 0, 0, 0, 0, 1, 1, 1)`,
+        objectId, hygId, raDeg, decDeg, apparentMag, absoluteMag, luminositySolar, radiusSolar, massSolar, temperatureK
+      ) VALUES (?, ?, 0, 0, 0, 0, 1, 1, 1, 6000)`,
       args: [starObjectId!, 999_999_001]
     })
 
@@ -65,7 +65,7 @@ async function insertSortFixtures() {
       sql: `INSERT INTO solar_system_bodies (
         objectId, meanRadiusKm, massKg, volumeKm3, densityGCm3, gravityMS2,
         averageTemperatureK, sideralOrbitDays, sideralRotationHours, axialTiltDeg, semimajorAxisKm
-      ) VALUES (?, 500000, 1e30, 1000, 0, 0, 0, 0, 0, 0, 0)`,
+      ) VALUES (?, 500000, 1e30, 1000, 0, 0, 300, 0, 0, 0, 1e8)`,
       args: [planetObjectId!]
     })
   } finally {
@@ -98,16 +98,19 @@ test('sorts stars and solar system bodies on the same scale, nulls last', async 
   await insertSortFixtures()
 
   try {
-    // Sun radius in km is 695508 > 500000, Sun mass in kg is ~1.989e30 > 1e30.
+    // Sun radius in km is 695508 > 500000.
     expect(await fetchSortedSlugs(request, 'sortBy=radius&sortOrder=desc')).toEqual([STAR_SLUG, PLANET_SLUG])
-    expect(await fetchSortedSlugs(request, 'sortBy=mass&sortOrder=desc')).toEqual([STAR_SLUG, PLANET_SLUG])
 
     // Default order is ascending.
     expect(await fetchSortedSlugs(request, 'sortBy=radius')).toEqual([PLANET_SLUG, STAR_SLUG])
 
-    // Stars have no volume: null values must stay last in both directions.
-    expect(await fetchSortedSlugs(request, 'sortBy=volume&sortOrder=asc')).toEqual([PLANET_SLUG, STAR_SLUG])
-    expect(await fetchSortedSlugs(request, 'sortBy=volume&sortOrder=desc')).toEqual([PLANET_SLUG, STAR_SLUG])
+    // Star 6000 K > planet 300 K.
+    expect(await fetchSortedSlugs(request, 'sortBy=temperature&sortOrder=desc')).toEqual([STAR_SLUG, PLANET_SLUG])
+    expect(await fetchSortedSlugs(request, 'sortBy=temperature&sortOrder=asc')).toEqual([PLANET_SLUG, STAR_SLUG])
+
+    // Stars have no distance: null values must stay last in both directions.
+    expect(await fetchSortedSlugs(request, 'sortBy=distance&sortOrder=asc')).toEqual([PLANET_SLUG, STAR_SLUG])
+    expect(await fetchSortedSlugs(request, 'sortBy=distance&sortOrder=desc')).toEqual([PLANET_SLUG, STAR_SLUG])
   } finally {
     await cleanupSortFixtures()
   }

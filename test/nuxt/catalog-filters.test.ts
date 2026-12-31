@@ -43,13 +43,13 @@ describe('useCatalogFilters', () => {
     page.value = 4
     search.value = 'mars'
     selectedTypes.value = ['Comet']
-    sortBy.value = 'mass'
+    sortBy.value = 'temperature'
     sortOrder.value = 'desc'
 
     expect(store.page).toBe(4)
     expect(store.search).toBe('mars')
     expect(store.selectedTypes).toEqual(['Comet'])
-    expect(store.sortBy).toBe('mass')
+    expect(store.sortBy).toBe('temperature')
     expect(store.sortOrder).toBe('desc')
 
     setSorting('radius', 'desc')

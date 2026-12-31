@@ -1,5 +1,6 @@
-import { BODY_TYPE_ICONS } from '~/constants/icons'
 import { BODY_TYPE_MESSAGE_KEYS, CELESTIAL_BODY_TYPE_ORDER } from '~~/shared/constants/db'
+
+import { BODY_TYPE_ICONS } from '~/constants/icons'
 import type { CelestialBodyType } from '~~/shared/types/db'
 import type { Color } from '~/types/color'
 import { Unit } from '~~/shared/types/unit'
@@ -79,6 +80,7 @@ export function useUnitConfig(): Record<Unit, string> {
     [Unit.SolarMass]: t('units.solarMass'),
     [Unit.Kilometer]: t('units.km'),
     [Unit.SolarRadius]: t('units.solarRadius'),
-    [Unit.CubicKilometer]: t('units.km3')
+    [Unit.CubicKilometer]: t('units.km3'),
+    [Unit.Celsius]: t('units.C')
   }
 }

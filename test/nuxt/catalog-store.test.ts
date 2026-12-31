@@ -28,9 +28,9 @@ describe('useCatalogStore', () => {
     expect(store.sortBy).toBe('radius')
     expect(store.sortOrder).toBe('desc')
 
-    store.setSorting('mass')
+    store.setSorting('temperature')
 
-    expect(store.sortBy).toBe('mass')
+    expect(store.sortBy).toBe('temperature')
     expect(store.sortOrder).toBe('asc')
 
     store.setSorting(undefined)

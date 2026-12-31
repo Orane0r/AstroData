@@ -3,7 +3,8 @@ export enum Unit {
   SolarMass = 'solarMass',
   Kilometer = 'km',
   SolarRadius = 'solarRadius',
-  CubicKilometer = 'km3'
+  CubicKilometer = 'km3',
+  Celsius = '°C'
 }
 
 /**

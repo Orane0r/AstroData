@@ -7,7 +7,7 @@ import { refDebounced } from '@vueuse/core'
 import type { CatalogColumn, CatalogSortColumn } from '~~/shared/constants/catalog'
 import type { CelestialBodyDetail } from '~~/shared/types/api'
 import { Unit } from '~~/shared/types/unit'
-import { valueToScientific } from '~~/shared/utils/conversion'
+import { kelvinToCelsius, valueToScientific } from '~~/shared/utils/conversion'
 import { getCelestialBodySvgProps } from '~/utils/celestial-body-svg'
 import { useUnitConfig } from '../../utils/front-config'
 import { SORT_ICONS } from '~/constants/icons'
@@ -171,16 +171,16 @@ const columns: CatalogTableColumn[] = [
     }
   },
   {
-    id: 'volume',
-    header: sortableHeader(t('attributes.volume')),
+    id: 'distance',
+    header: sortableHeader(t('attributes.distance')),
     enableSorting: true,
-    accessorFn: row => 'meanRadiusKm' in row ? row.volumeKm3 : null,
+    accessorFn: row => 'semimajorAxisKm' in row ? row.semimajorAxisKm : null,
     cell: ({ row }) => {
       const body = row.original
-      if (!('meanRadiusKm' in body) || body.volumeKm3 == null) return '–'
+      if (!('semimajorAxisKm' in body) || body.semimajorAxisKm == null) return '–'
       return h(ScientificNotation, {
-        ...valueToScientific(body.volumeKm3),
-        unit: UNIT_CONFIG[Unit.CubicKilometer]
+        ...valueToScientific(body.semimajorAxisKm),
+        unit: UNIT_CONFIG[Unit.Kilometer]
       })
     },
     meta: {
@@ -190,21 +190,15 @@ const columns: CatalogTableColumn[] = [
     }
   },
   {
-    id: 'mass',
-    header: sortableHeader(t('attributes.mass')),
+    id: 'temperature',
+    header: sortableHeader(t('attributes.average_temperature')),
     enableSorting: true,
-    accessorFn: row => 'meanRadiusKm' in row ? row.massKg : row.star.massSolar,
+    accessorFn: row => 'averageTemperatureK' in row ? row.averageTemperatureK : row.star.temperatureK,
     cell: ({ row }) => {
       const body = row.original
-      if ('meanRadiusKm' in body) {
-        if (body.massKg == null) return '–'
-        return h(ScientificNotation, {
-          ...valueToScientific(body.massKg),
-          unit: UNIT_CONFIG[Unit.Kilogram]
-        })
-      }
-      if (body.star.massSolar == null) return '–'
-      return `${round(body.star.massSolar, 2)} ${UNIT_CONFIG[Unit.SolarMass]}`
+      const kelvin = 'averageTemperatureK' in body ? body.averageTemperatureK : body.star.temperatureK
+      if (kelvin == null) return '–'
+      return `${formatNumber(kelvinToCelsius(kelvin))} ${UNIT_CONFIG[Unit.Celsius]}`
     },
     meta: {
       class: {
