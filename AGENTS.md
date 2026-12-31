@@ -1,6 +1,6 @@
 # AGENTS.md
 
-AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQLite + Drizzle. Use pnpm (`pnpm@11.1.3`); CI pins Node 22. `README.md` is the default Nuxt UI starter boilerplate — its `npm create nuxt` quick start and Vercel deploy button do not describe this repo.
+AstroData is a Nuxt 4 astronomy catalog: Nuxt UI frontend, Nitro API, NuxtHub SQLite + Drizzle. Use pnpm (`pnpm@11.25.0`); CI pins Node 22. `README.md` is the default Nuxt UI starter boilerplate — its `npm create nuxt` quick start and Vercel deploy button do not describe this repo.
 
 ## Commands
 
