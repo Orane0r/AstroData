@@ -240,7 +240,9 @@ const characteristics = computed<Characteristic[]>(() => {
     },
     {
       label: t('attributes.average_temperature'),
-      value: `${formatNumber(kelvinToCelsius(body.value.averageTemperatureK))} ${t('units.C')}`,
+      value: body.value.averageTemperatureK != null
+        ? `${formatNumber(kelvinToCelsius(body.value.averageTemperatureK))} ${t('units.C')}`
+        : '—',
       icon: ATTRIBUTE_ICONS.temperature
     },
     {
@@ -312,7 +314,7 @@ const radarChartData = computed<RadarDatum[]>(() => {
     { label: t('attributes.radius'), body: b.meanRadiusKm, average: avg.meanRadiusKm, decades: 3 },
     { label: t('attributes.gravity'), body: b.gravityMS2, average: avg.gravityMS2 },
     // Kelvin, not Celsius: a ratio needs a zero that means "nothing"
-    { label: t('attributes.abbreviated.temperature'), body: b.averageTemperatureK, average: avg.averageTemperatureK },
+    { label: t('attributes.abbreviated.temperature'), body: b.averageTemperatureK ?? 0, average: avg.averageTemperatureK },
     { label: t('attributes.moons'), body: moons.value?.length ?? 0, average: avg.moons, decades: 2 }
   ]
 

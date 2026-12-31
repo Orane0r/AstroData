@@ -1,6 +1,6 @@
 import { isDatabaseSeeding } from '../utils/database-seed'
 
-const ALLOWED_PREFIXES = ['/api/system/database-status']
+const ALLOWED_PREFIXES = ['/api/system/database-status', '/api/_nuxt_icon']
 
 /**
  * While the database is being seeded, refuse data requests: the seed runs in a

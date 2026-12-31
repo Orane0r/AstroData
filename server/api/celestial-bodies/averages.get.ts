@@ -52,7 +52,7 @@ export default defineEventHandler(async (event: H3Event): Promise<CelestialBodyA
     massKg: average(bodies.flatMap(body => body.massKg == null ? [] : [body.massKg])),
     meanRadiusKm: average(bodies.map(body => body.meanRadiusKm)),
     gravityMS2: average(bodies.map(body => body.gravityMS2)),
-    averageTemperatureK: average(bodies.map(body => body.averageTemperatureK)),
+    averageTemperatureK: average(bodies.flatMap(body => body.averageTemperatureK == null ? [] : [body.averageTemperatureK])),
     moons: average(bodies.map(body => moonCountsByParentId.get(body.objectId) ?? 0))
   }
 

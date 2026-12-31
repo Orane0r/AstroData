@@ -35,7 +35,7 @@ export const solarSystemBodies = sqliteTable('solar_system_bodies', {
   volumeKm3: real(),
   densityGCm3: real().notNull(),
   gravityMS2: real().notNull(),
-  averageTemperatureK: real().notNull(),
+  averageTemperatureK: real(),
   sideralOrbitDays: real().notNull(),
   sideralRotationHours: real().notNull(),
   axialTiltDeg: real().notNull(),

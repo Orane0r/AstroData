@@ -32,6 +32,10 @@ export async function mapSolarSystemBodiesApiToDb(
     return Number.isNaN(num) ? defaultValue : num
   }
 
+  /**
+   * The dataset stores `0` for unknown temperatures, it is mapped to `null` so it never counts as a real value.
+   */
+  const averageTemperatureK = safeNumber(body.avgTemp)
   let imageUrl = null
   if (wikiUrl) {
     imageUrl = await fetchWikipediaImageUrl(wikiUrl)
@@ -56,7 +60,7 @@ export async function mapSolarSystemBodiesApiToDb(
         : null,
       densityGCm3: safeNumber(body.density),
       gravityMS2: safeNumber(body.gravity),
-      averageTemperatureK: safeNumber(body.avgTemp),
+      averageTemperatureK: averageTemperatureK > 0 ? averageTemperatureK : null,
       sideralOrbitDays: safeNumber(body.sideralOrbit),
       sideralRotationHours: safeNumber(body.sideralRotation),
       axialTiltDeg: safeNumber(body.axialTilt),
